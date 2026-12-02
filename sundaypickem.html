@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunday Pick'em — League Picks System (Prototype)</title>
+<style>
+  :root{
+    --ink:#1b2430; --muted:#5b6675; --line:#d7dde5; --bg:#f4f6f9; --card:#fff;
+    --navy:#14365d; --navy2:#1f4f86; --green:#1d7a46; --red:#b42318; --amber:#a15c00;
+    --wbg:#e7f5ec; --lbg:#fdecea; --pbg:#fff4df;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.45}
+  .proto{background:#fff4df;color:#6b3d00;text-align:center;font-size:13px;padding:6px 10px;border-bottom:1px solid #f0d7a8}
+  header{background:var(--navy);color:#fff}
+  .hwrap{max-width:1120px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .brand{font-weight:700;font-size:19px;letter-spacing:.2px}
+  .brand small{font-weight:400;opacity:.8;font-size:13px;margin-left:6px}
+  .rolebox{display:flex;gap:8px;align-items:center;font-size:14px}
+  .rolebox select{font-size:14px;padding:5px 8px;border-radius:6px;border:0}
+  nav{background:var(--navy2)}
+  .nwrap{max-width:1120px;margin:0 auto;padding:0 10px;display:flex;flex-wrap:wrap}
+  nav button{background:none;border:0;color:#dce8f6;padding:11px 12px;font-size:14px;cursor:pointer;border-bottom:3px solid transparent}
+  nav button.on{color:#fff;border-bottom-color:#ffd166;font-weight:600}
+  nav button.locked{opacity:.55}
+  main{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:24px;margin:4px 0 6px} h2{font-size:20px;margin:22px 0 8px} h3{font-size:16px;margin:16px 0 6px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .stat{font-size:13px;color:var(--muted)} .stat b{display:block;font-size:20px;color:var(--ink)}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:3px}
+  input,select{font-size:14px;padding:7px 8px;border:1px solid #b9c3cf;border-radius:6px;background:#fff;max-width:100%}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
+  .row > div{min-width:120px}
+  .btn{background:var(--navy2);color:#fff;border:0;border-radius:7px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .btn:hover{background:var(--navy)}
+  .btn.ghost{background:#fff;color:var(--navy2);border:1px solid var(--navy2)}
+  .btn.warn{background:#fff;color:var(--red);border:1px solid var(--red)}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{background:#eef2f7;font-size:13px}
+  .tscroll{overflow-x:auto}
+  .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;font-weight:600}
+  .b-Open{background:#e6f0fb;color:var(--navy2)} .b-Locked{background:#fff1d6;color:var(--amber)} .b-Final{background:#e9e9ee;color:#444}
+  .b-TB{background:#efe6fb;color:#5b2a9a}
+  .r-W{background:var(--wbg);color:var(--green)} .r-L{background:var(--lbg);color:var(--red)} .r-P{background:var(--pbg);color:var(--amber)} .r-pend{background:#eef2f7;color:#555}
+  .game{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}
+  .game .top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+  .game .teams{font-weight:700;font-size:16px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .opt{border:1px solid #b9c3cf;border-radius:8px;padding:7px 10px;cursor:pointer;display:flex;gap:7px;align-items:center;font-size:14px;color:var(--ink);margin:0}
+  .opt input{margin:0}
+  .note{font-size:13px;color:var(--muted)}
+  .split{font-size:13px;font-weight:600;color:var(--navy2);margin-left:2px}
+  .splitwrap{margin-top:8px;max-width:420px}
+  .sbar{height:8px;border-radius:5px;background:#c9d6e6;overflow:hidden;margin-top:3px}
+  .sbar span{display:block;height:100%;background:var(--navy2)}
+  .msg{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px}
+  .msg.ok{background:var(--wbg);border:1px solid #b6e0c5;color:#14532d}
+  .msg.err{background:var(--lbg);border:1px solid #f3b8b1;color:#7a1a12}
+  .msg ul{margin:4px 0 0 18px;padding:0}
+  .reqfoot{margin-top:26px;padding-top:10px;border-top:1px dashed #b9c3cf;font-size:12px;color:var(--muted)}
+  .winner{background:#fff8e1;border:1px solid #f2d27a;border-radius:8px;padding:9px 12px;margin:8px 0}
+  .dgwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;margin:6px 0}
+  .dgwrap svg{display:block}
+  .cap{font-size:12.5px;color:var(--muted);margin:4px 0 2px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+  .req td:first-child{white-space:nowrap;font-weight:600}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+  ol.demo li{margin:4px 0}
+  .hidden{color:#777;font-style:italic}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:14px}
+  @media (max-width:600px){ nav button{padding:9px 8px;font-size:13px} .brand{font-size:17px} }
+</style>
+</head>
+<body>
+<div class="proto">PROTOTYPE for a class project · synthetic data only · no money, buy-ins or real accounts</div>
+<header>
+  <div class="hwrap">
+    <div class="brand">🏈 Sunday Pick'em <small>league picks against the spread</small></div>
+    <div class="rolebox">
+      <label for="roleSel" style="color:#cfe0f3;margin:0">Acting as</label>
+      <select id="roleSel" aria-label="Role selector"></select>
+    </div>
+  </div>
+</header>
+<nav><div class="nwrap" id="nav"></div></nav>
+<main id="app"></main>
+<footer>Sunday Pick'em prototype · data lives only in this browser (localStorage keys: Players, Games, Picks, League)</footer>
+
+<script>
+/* =========================================================
+   SUNDAY PICK'EM — single-file prototype
+   Data stores (localStorage keys match DFD store names exactly):
+     D1 Players · D2 Games · D3 Picks · D4 League
+   ========================================================= */
+
+const TEAMS = {ARI:'Cardinals',ATL:'Falcons',BAL:'Ravens',BUF:'Bills',CAR:'Panthers',CHI:'Bears',CIN:'Bengals',CLE:'Browns',
+  DAL:'Cowboys',DEN:'Broncos',DET:'Lions',GB:'Packers',HOU:'Texans',IND:'Colts',JAX:'Jaguars',KC:'Chiefs',LV:'Raiders',
+  LAC:'Chargers',LAR:'Rams',MIA:'Dolphins',MIN:'Vikings',NE:'Patriots',NO:'Saints',NYG:'Giants',NYJ:'Jets',PHI:'Eagles',
+  PIT:'Steelers',SF:'49ers',SEA:'Seahawks',TB:'Buccaneers',TEN:'Titans',WAS:'Commanders'};
+
+const BR = {
+  'BR-01':'Picks lock at kickoff. A pick cannot be made or changed once its game has kicked off, and the clock cannot move backward.',
+  'BR-02':'A player with no pick on a game at kickoff is charged a loss for that game.',
+  'BR-03':'Scoring: a win is worth 1 point, a push 0.5 points, and a loss 0 points.',
+  'BR-04':'Against the spread: a pick wins if the picked team’s score plus its line is greater than the opponent’s score. An exact tie is a push.',
+  'BR-05':'Each week has exactly one tiebreaker game. The week’s winner has the most points; a tie goes to the guess closest to the tiebreaker game’s total points; if still tied, the win is shared.',
+  'BR-06':'Only the Commissioner may add players, set the slate and lines, move the clock and enter final scores.',
+  'BR-07':'One pick per player per game. A pick on the tiebreaker game must include a total-points guess, a whole number from 0 to 150.',
+  'BR-08':'A player’s individual pick stays hidden from everyone else, including the Commissioner, until that game kicks off. Before kickoff, only the league-wide percentage on each side is shown.',
+  'BR-09':'Final scores may be entered only after kickoff, and a final score cannot be changed once entered.',
+  'BR-10':'Lines are set in half-point steps between -30 and +30.',
+  'BR-11':'A league has at most 12 players, and no two players share a name.'
+};
+
+/* ---------------- storage ---------------- */
+const STORE_KEYS = ['Players','Games','Picks','League'];
+let DB = {Players:[], Games:[], Picks:[], League:{}};
+let storageOK = true;
+
+function save(key){
+  try { localStorage.setItem(key, JSON.stringify(DB[key])); }
+  catch(e){ storageOK = false; }
+}
+function saveAll(){ STORE_KEYS.forEach(save); }
+function loadDB(){
+  let complete = true;
+  try {
+    STORE_KEYS.forEach(k=>{
+      const raw = localStorage.getItem(k);
+      if(raw === null){ complete = false; return; }
+      DB[k] = JSON.parse(raw);
+    });
+  } catch(e){ complete = false; storageOK = false; }
+  if(!complete){ seed(); saveAll(); }
+}
+
+/* ---------------- helpers ---------------- */
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+function parseDT(s){ const [d,t]=s.split('T'); const [y,m,dd]=d.split('-').map(Number); const [h,mi]=t.split(':').map(Number); return new Date(y,m-1,dd,h,mi); }
+function toDT(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmt(s){ if(!s) return '—'; const d=parseDT(s);
+  return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
+const teamName = c => c ? `${TEAMS[c]||c}` : '—';
+function nextId(prefix, list, field){
+  let max = 0; list.forEach(r=>{ const n = parseInt(String(r[field]).replace(/\D/g,''),10); if(n>max) max=n; });
+  return prefix + (max+1);
+}
+const gameById = id => DB.Games.find(g=>g.gameId===id);
+const playerById = id => DB.Players.find(p=>p.playerId===id);
+const lineFor = (g, team) => team===g.home ? g.spread : -g.spread;
+const fmtLine = v => v===0 ? 'PK' : (v>0?'+':'')+v;
+function lineText(g){
+  if(g.spread===0) return 'Pick ’em (even)';
+  return g.spread<0 ? `${g.home} ${g.spread}` : `${g.away} ${-g.spread}`;
+}
+const POINTS = {W:1, P:0.5, L:0};
+const fmtPts = n => (Math.round(n*10)/10).toString();
+const weeksWithGames = () => [...new Set(DB.Games.map(g=>g.week))].sort((a,b)=>a-b);
+const gamesInWeek = w => DB.Games.filter(g=>g.week===w).sort((a,b)=>a.kickoff<b.kickoff?-1:a.kickoff>b.kickoff?1:0);
+const brErr = (id, detail) => `<b>${id}:</b> ${esc(detail)} <span class="note">(Rule: ${esc(BR[id])})</span>`;
+
+/* ---------------- seed (synthetic) ---------------- */
+function seed(){
+  DB.League = {leagueName:'Dorm 4B Pick’em League (demo)', currentWeek:2, demoClock:'2026-09-20T15:00'};
+  DB.Players = [
+    {playerId:'P1', name:'Marcus Hale',  joined:'2026-09-01'},
+    {playerId:'P2', name:'Jordan Pike',  joined:'2026-09-01'},
+    {playerId:'P3', name:'Tasha Brooks', joined:'2026-09-01'},
+    {playerId:'P4', name:'Devin Cole',   joined:'2026-09-01'},
+    {playerId:'P5', name:'Riley Shaw',   joined:'2026-09-01'}
+  ];
+  const G = (id,week,away,home,spread,kickoff,tb,as,hs)=>({gameId:'G'+id,week,away,home,spread,kickoff,tiebreaker:tb,
+      status: as!=null ? 'Final' : 'Open', awayScore: as==null?null:as, homeScore: hs==null?null:hs});
+  DB.Games = [
+    G(101,1,'BAL','CIN',-1.5,'2026-09-13T13:00',false,27,20),
+    G(102,1,'DAL','PHI',-3,  '2026-09-13T13:00',false,21,24),
+    G(103,1,'KC','LV',  6.5, '2026-09-13T16:25',false,31,17),
+    G(104,1,'MIA','BUF',-2.5,'2026-09-13T16:25',false,24,23),
+    G(105,1,'SF','SEA', 3,   '2026-09-13T20:20',true, 20,26),
+    G(201,2,'PIT','BAL',-3.5,'2026-09-20T13:00',false,17,24),
+    G(202,2,'GB','CHI', 4,   '2026-09-20T13:00',false),
+    G(203,2,'NYG','WAS',-6,  '2026-09-20T16:25',false),
+    G(204,2,'DET','MIN', 1,  '2026-09-20T16:25',false),
+    G(205,2,'BUF','NYJ', 7,  '2026-09-20T20:20',true)
+  ];
+  // games already kicked off at the demo clock are Locked
+  DB.Games.forEach(g=>{ if(g.status==='Open' && g.kickoff<=DB.League.demoClock) g.status='Locked'; });
+
+  DB.Picks = [];
+  let k = 0;
+  const pick = (pid,gid,team,tb,at)=>DB.Picks.push({pickId:'K'+(++k), playerId:pid, gameId:'G'+gid, week:Math.floor(gid/100),
+      pickedTeam:team, tiebreakerGuess: tb==null?null:tb, submittedAt:at, missed:false, result:null});
+  // Week 1 (all final). Marcus and Devin tie on points; Marcus wins the tiebreaker.
+  [['P1',['BAL','PHI','KC','MIA','SEA'],44],['P2',['CIN','DAL','KC','MIA','SEA'],47],['P3',['BAL','PHI','LV','MIA','SF'],41],
+   ['P4',['BAL','DAL','KC','MIA','SEA'],50],['P5',['CIN','PHI','KC','BUF',null],null]].forEach(([pid,teams,tb])=>{
+    teams.forEach((t,i)=>{ if(t) pick(pid,101+i,t, i===4?tb:null, '2026-09-12T20:'+pad(10+i)); });
+  });
+  // Week 2 (in progress at the demo clock: Sun 3:00 PM)
+  pick('P1',201,'BAL',null,'2026-09-19T18:00'); pick('P1',202,'GB',null,'2026-09-19T18:01');
+  pick('P2',201,'PIT',null,'2026-09-20T11:30'); pick('P2',202,'CHI',null,'2026-09-20T11:31'); pick('P2',203,'WAS',null,'2026-09-20T11:32');
+  pick('P3',201,'BAL',null,'2026-09-18T21:00'); pick('P3',202,'GB',null,'2026-09-18T21:01'); pick('P3',203,'NYG',null,'2026-09-18T21:02');
+  pick('P3',204,'DET',null,'2026-09-18T21:03'); pick('P3',205,'BUF',38,'2026-09-18T21:04');
+  pick('P4',201,'BAL',null,'2026-09-20T12:40');
+  // grade the games that are already final
+  DB.Games.filter(g=>g.status==='Final').forEach(gradeGame);
+}
+
+/* ---------------- 5.0 Grade Picks (BR-02, BR-03, BR-04) ---------------- */
+function coverMargin(g, team){            // 5.1 Calculate Cover Margin (BR-04)
+  const own = team===g.home ? g.homeScore : g.awayScore;
+  const opp = team===g.home ? g.awayScore : g.homeScore;
+  return own + lineFor(g,team) - opp;
+}
+function pickResult(g, pk){               // 5.3 Determine Pick Result (decision table)
+  if(!pk.pickedTeam) return 'L';          // BR-02 missed pick = loss
+  const m = coverMargin(g, pk.pickedTeam);
+  return m>0 ? 'W' : (m===0 ? 'P' : 'L');
+}
+function gradeGame(g){
+  const sum = {W:0,L:0,P:0,missed:0};
+  DB.Players.forEach(p=>{                 // 5.2 Match Picks to Players (BR-02)
+    let pk = DB.Picks.find(x=>x.gameId===g.gameId && x.playerId===p.playerId);
+    if(!pk){
+      pk = {pickId:nextId('K',DB.Picks,'pickId'), playerId:p.playerId, gameId:g.gameId, week:g.week,
+            pickedTeam:null, tiebreakerGuess:null, submittedAt:null, missed:true, result:null};
+      DB.Picks.push(pk);
+    }
+    pk.result = pickResult(g, pk);       // 5.4 Save Graded Picks
+    sum[pk.result]++; if(pk.missed) sum.missed++;
+  });
+  return sum;
+}
+
+/* ---------------- standings (6.0) ---------------- */
+function weekStandings(w){
+  const games = gamesInWeek(w);
+  const tbGame = games.find(g=>g.tiebreaker);
+  const complete = games.length>0 && games.every(g=>g.status==='Final');
+  const actualTotal = tbGame && tbGame.status==='Final' ? tbGame.awayScore + tbGame.homeScore : null;
+  const rows = DB.Players.map(p=>{
+    const picks = DB.Picks.filter(k=>k.playerId===p.playerId && k.week===w);
+    const r = {player:p, W:0, L:0, P:0, pts:0, guess:null, diff:null, picked:picks.filter(k=>!k.missed).length};
+    picks.forEach(k=>{ if(k.result){ r[k.result]++; r.pts += POINTS[k.result]; } });
+    const tbPick = tbGame && picks.find(k=>k.gameId===tbGame.gameId);
+    if(tbPick && tbPick.tiebreakerGuess!=null) r.guess = tbPick.tiebreakerGuess;
+    if(actualTotal!=null && r.guess!=null) r.diff = Math.abs(r.guess - actualTotal);
+    return r;
+  });
+  const dkey = r => r.diff==null ? Infinity : r.diff;
+  rows.sort((a,b)=> b.pts-a.pts || (complete ? dkey(a)-dkey(b) : 0) || a.player.name.localeCompare(b.player.name));
+  let winners = [];
+  if(complete && rows.length){
+    const top = rows[0].pts;
+    const tied = rows.filter(r=>r.pts===top);
+    const best = Math.min(...tied.map(dkey));
+    winners = tied.filter(r=>dkey(r)===best);
+  }
+  return {rows, complete, tbGame, actualTotal, winners, games};
+}
+function seasonStandings(){
+  const rows = DB.Players.map(p=>{
+    const r={player:p,W:0,L:0,P:0,pts:0,weekWins:0};
+    DB.Picks.filter(k=>k.playerId===p.playerId && k.result).forEach(k=>{ r[k.result]++; r.pts+=POINTS[k.result]; });
+    return r;
+  });
+  weeksWithGames().forEach(w=>{ const s=weekStandings(w); s.winners.forEach(x=>{ const r=rows.find(y=>y.player.playerId===x.player.playerId); if(r) r.weekWins++; }); });
+  rows.sort((a,b)=>b.pts-a.pts || b.weekWins-a.weekWins || a.player.name.localeCompare(b.player.name));
+  return rows;
+}
+// Pick split (FR-13): share of submitted picks on each side; missed picks are not counted
+function pickSplit(g){
+  const ks = DB.Picks.filter(k=>k.gameId===g.gameId && k.pickedTeam);
+  const total = ks.length, away = ks.filter(k=>k.pickedTeam===g.away).length;
+  const pct = n => total ? Math.round(n/total*100) : 0;
+  return {total, away, home: total-away, awayPct: pct(away), homePct: total ? 100-pct(away) : 0};
+}
+// BR-08 visibility: the picker always sees their own pick; others only after kickoff
+function canSee(pk, viewerId){
+  if(pk.playerId===viewerId) return true;
+  const g = gameById(pk.gameId);
+  return g && g.status!=='Open';
+}
+
+/* ---------------- UI state ---------------- */
+const state = { role:'P1', view:'home', msgs:{}, draft:{}, picksWeek:null, sheetWeek:null, standWeek:null,
+                filt:{player:'', week:'', team:'', result:''} };
+const isComm = () => state.role==='COMM';
+const me = () => isComm() ? null : playerById(state.role);
+const VIEWS = [
+  ['home','Home'],['picks','Make Picks'],['desk','Commissioner Desk'],['stand','Standings & History'],['how','How This System Works']
+];
+
+function setMsg(key, html){ state.msgs[key]=html; }
+function takeMsg(key){ const m=state.msgs[key]; delete state.msgs[key]; return m||''; }
+const ok = (title, items) => `<div class="msg ok"><b>${title}</b>${items&&items.length?'<ul>'+items.map(i=>'<li>'+i+'</li>').join('')+'</ul>':''}</div>`;
+const bad = (title, items) => `<div class="msg err"><b>${title}</b>${items&&items.length?'<ul>'+items.map(i=>'<li>'+i+'</li>').join('')+'</ul>':''}</div>`;
+const foot = txt => `<div class="reqfoot">Requirements on this screen: ${txt}</div>`;
+
+function renderRoleSel(){
+  const sel = document.getElementById('roleSel');
+  if(state.role!=='COMM' && !playerById(state.role)) state.role = DB.Players[0] ? DB.Players[0].playerId : 'COMM';
+  sel.innerHTML = DB.Players.map(p=>`<option value="${p.playerId}">Player: ${esc(p.name)}</option>`).join('')
+    + `<option value="COMM">Commissioner (league admin)</option>`;
+  sel.value = state.role;
+}
+function renderNav(){
+  document.getElementById('nav').innerHTML = VIEWS.map(([v,l])=>{
+    const locked = (v==='desk' && !isComm()) || (v==='picks' && isComm());
+    return `<button class="${state.view===v?'on':''} ${locked?'locked':''}" data-v="${v}">${l}${locked?' 🔒':''}</button>`;
+  }).join('');
+}
+function render(){
+  renderRoleSel(); renderNav();
+  const app = document.getElementById('app');
+  const fn = {home:vHome, picks:vPicks, desk:vDesk, stand:vStand, how:vHow}[state.view];
+  app.innerHTML = fn();
+  if(state.view==='how') drawAllDiagrams();
+  if(!storageOK) app.insertAdjacentHTML('afterbegin', bad('Browser storage is blocked here, so changes will be lost on refresh. Open the page directly in a normal browser tab.'));
+}
+
+/* ---------------- HOME ---------------- */
+function vHome(){
+  const L = DB.League, w = L.currentWeek, games = gamesInWeek(w);
+  const open = games.filter(g=>g.status==='Open').length;
+  const season = seasonStandings();
+  const leader = season[0];
+  const mine = me() ? season.find(r=>r.player.playerId===me().playerId) : null;
+  const myOpenUnpicked = me() ? games.filter(g=>g.status==='Open' && !DB.Picks.find(k=>k.gameId===g.gameId && k.playerId===me().playerId)).length : 0;
+  return `
+  <h1>${esc(L.leagueName)}</h1>
+  <p class="sub">A shared place for a friend group's weekly NFL pick'em: picks lock at kickoff, grading against the spread is automatic, and standings are always current.</p>
+  ${takeMsg('home')}
+  <div class="grid">
+    <div class="card stat">Current pick week<b>Week ${w}</b></div>
+    <div class="card stat">Demo clock (league time)<b>${fmt(L.demoClock)}</b></div>
+    <div class="card stat">Open games this week<b>${open} of ${games.length}</b></div>
+    <div class="card stat">Season leader<b>${leader?esc(leader.player.name)+' · '+fmtPts(leader.pts)+' pts':'—'}</b></div>
+  </div>
+  <div class="two">
+    <div class="card" style="${!isComm()?'outline:2px solid #ffd166':''}">
+      <h3 style="margin-top:0">If you are a Player</h3>
+      <ul>
+        <li><b>Make Picks</b>: pick a side on each open game, see what % of the league took each side, and guess the tiebreaker total.</li>
+        <li><b>Standings &amp; History</b>: see weekly and season standings and search past picks.</li>
+        <li>You cannot open the Commissioner Desk (BR-06).</li>
+      </ul>
+      ${mine?`<p class="note">You are <b>${esc(me().name)}</b>: ${fmtPts(mine.pts)} season points (${mine.W}-${mine.L}-${mine.P}). ${myOpenUnpicked?`<b>${myOpenUnpicked}</b> open game(s) still need a pick.`:'All open games are picked.'}</p>`:''}
+      <button class="btn" data-go="${isComm()?'':'picks'}" ${isComm()?'disabled title="Switch to a player first"':''}>Go to Make Picks</button>
+    </div>
+    <div class="card" style="${isComm()?'outline:2px solid #ffd166':''}">
+      <h3 style="margin-top:0">If you are the Commissioner</h3>
+      <ul>
+        <li>Add players, post each week's games and lines.</li>
+        <li>Move the demo clock: games lock at kickoff.</li>
+        <li>Enter final scores: picks are graded automatically.</li>
+        <li>View the league pick sheet (unlocked picks stay hidden, BR-08).</li>
+      </ul>
+      <button class="btn" data-go="${isComm()?'desk':''}" ${!isComm()?'disabled title="Switch the role selector to Commissioner"':''}>Go to Commissioner Desk</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Two-minute demo for graders</h3>
+    <ol class="demo">
+      <li>Acting as <b>Marcus Hale</b>, open <b>Make Picks</b>, pick the three open Week 2 games, enter a tiebreaker (e.g. 41) and submit.</li>
+      <li>Try changing Marcus's pick on <b>Packers @ Bears</b> (already kicked off) and submit: it is rejected with <b>BR-01</b>.</li>
+      <li>Switch the role selector to <b>Commissioner</b>. On the Desk, enter a final score for Packers @ Bears (e.g. 20–17): every pick is graded, and Riley's missed pick becomes a loss (BR-02).</li>
+      <li>Click <b>+3 hours</b> on the clock: the 4:25 PM games change from Open to Locked.</li>
+      <li>Open <b>Standings &amp; History</b>: Week 1 shows a tiebreaker win; filter the history by player, team or result.</li>
+    </ol>
+    <p class="note">The demo clock stands in for real time so a grader can watch games lock without waiting for Sunday.</p>
+    <button class="btn warn" id="resetBtn">Reset demo data</button> <span class="note">Restores the original synthetic league (FR-12).</span>
+  </div>
+  ${foot('FR-01 role selector and role home, FR-12 reset demo data')}`;
+}
+
+/* ---------------- MAKE PICKS (3.0) ---------------- */
+function vPicks(){
+  if(isComm()) return `<h1>Make Picks</h1>${bad('BR-06: Picks are made by players. The Commissioner role manages the league but does not submit picks here.')}
+    <p>Switch the <b>Acting as</b> selector to a player to make picks.</p>${foot('FR-05, BR-06')}`;
+  const p = me(); const weeks = weeksWithGames();
+  const w = state.picksWeek && weeks.includes(state.picksWeek) ? state.picksWeek : DB.League.currentWeek;
+  const games = gamesInWeek(w);
+  const cards = games.map(g=>{
+    const pk = DB.Picks.find(k=>k.gameId===g.gameId && k.playerId===p.playerId);
+    const head = `<div class="top"><span class="teams">${esc(teamName(g.away))} @ ${esc(teamName(g.home))}</span>
+      <span>${g.tiebreaker?'<span class="badge b-TB">Tiebreaker game</span> ':''}<span class="badge b-${g.status}">${g.status}</span></span></div>
+      <div class="note">Kickoff ${fmt(g.kickoff)} · Line: <b>${esc(lineText(g))}</b>${g.status==='Final'?` · Final: ${g.away} ${g.awayScore} – ${g.home} ${g.homeScore}`:''}</div>`;
+    if(g.status==='Final'){
+      const res = pk ? pk.result : null;
+      return `<div class="game">${head}<div style="margin-top:6px">Your pick: <b>${pk&&pk.pickedTeam?esc(teamName(pk.pickedTeam))+' ('+fmtLine(lineFor(g,pk.pickedTeam))+')':'No pick (missed)'}</b>
+        ${res?` <span class="badge r-${res}">${{W:'Win',L:'Loss',P:'Push'}[res]}</span>`:''}
+        ${g.tiebreaker&&pk&&pk.tiebreakerGuess!=null?` · Your tiebreaker: ${pk.tiebreakerGuess} (actual ${g.awayScore+g.homeScore})`:''}</div>${splitBar(g, pickSplit(g))}</div>`;
+    }
+    const dr = state.draft[g.gameId];
+    const chosen = dr && dr.team ? dr.team : (pk ? pk.pickedTeam : null);
+    const sp = pickSplit(g);
+    const opt = team => { const n = team===g.away?sp.away:sp.home, pc = team===g.away?sp.awayPct:sp.homePct;
+      return `<label class="opt"><input type="radio" name="pick_${g.gameId}" value="${team}" ${chosen===team?'checked':''}>
+        ${esc(teamName(team))} <b>${fmtLine(lineFor(g,team))}</b>
+        <span class="split">${sp.total?`${pc}% <span class="note">(${n} of ${sp.total})</span>`:''}</span></label>`; };
+    return `<div class="game">${head}
+      <div class="opts">${opt(g.away)}${opt(g.home)}</div>
+      ${splitBar(g, sp)}
+      ${g.tiebreaker?`<div class="row"><div><label for="tb_${g.gameId}">Tiebreaker: total points scored in this game (0–150)</label>
+        <input id="tb_${g.gameId}" name="tb_${g.gameId}" type="number" min="0" max="150" step="1" style="width:130px" value="${dr&&dr.guess!=null?esc(dr.guess):(pk&&pk.tiebreakerGuess!=null?pk.tiebreakerGuess:'')}"></div></div>`:''}
+      ${g.status==='Locked'?`<div class="note" style="margin-top:6px">⏱ Kicked off. Your pick is ${pk?'locked in':'missing and will count as a loss (BR-02)'}; any change will be rejected (BR-01).</div>`:''}
+      ${pk&&g.status==='Open'?`<div class="note" style="margin-top:6px">Saved ${fmt(pk.submittedAt)}. You can change it until kickoff.</div>`:''}
+    </div>`;
+  }).join('');
+  return `<h1>Make Picks</h1>
+  <p class="sub">Playing as <b>${esc(p.name)}</b>. League time is <b>${fmt(DB.League.demoClock)}</b>.</p>
+  <div class="row"><div><label for="pw">Week</label><select id="pw">${weeks.map(x=>`<option ${x===w?'selected':''}>${x}</option>`).join('')}</select></div></div>
+  ${takeMsg('picks')}
+  <form novalidate id="pickForm" data-week="${w}">
+    ${cards || '<p class="note">No games have been posted for this week yet.</p>'}
+    ${games.some(g=>g.status!=='Final')?'<button class="btn" type="submit">Submit picks</button>':''}
+  </form>
+  ${foot('FR-05 submit or change picks, FR-06 reject late picks, FR-13 league pick split · BR-01, BR-02, BR-07, BR-08, BR-10')}`;
+}
+
+function splitBar(g, sp){
+  if(!sp.total) return `<div class="note" style="margin-top:6px">League pick split: no picks submitted yet.</div>`;
+  return `<div class="splitwrap"><div class="note">League pick split (${sp.total} pick${sp.total>1?'s':''} submitted):
+      <b>${g.away} ${sp.awayPct}%</b> · <b>${g.home} ${sp.homePct}%</b></div>
+    <div class="sbar" role="img" aria-label="${g.away} ${sp.awayPct} percent, ${g.home} ${sp.homePct} percent">
+      <span style="width:${sp.awayPct}%"></span></div></div>`;
+}
+function submitPicks(form){
+  const p = me(); const w = Number(form.dataset.week);
+  const clock = DB.League.demoClock;
+  const saved = [], errors = [];
+  state.draft = {};
+  const keep = (g,sel,guess) => { state.draft[g.gameId] = {team:sel, guess}; };
+  gamesInWeek(w).filter(g=>g.status!=='Final').forEach(g=>{
+    const label = `${teamName(g.away)} @ ${teamName(g.home)}`;
+    const selEl = form.querySelector(`input[name="pick_${g.gameId}"]:checked`);
+    const sel = selEl ? selEl.value : null;
+    const tbEl = form.querySelector(`[name="tb_${g.gameId}"]`);
+    const guessRaw = tbEl ? tbEl.value.trim() : '';
+    const existing = DB.Picks.find(k=>k.gameId===g.gameId && k.playerId===p.playerId);
+    const teamChanged = sel && (!existing || existing.pickedTeam!==sel);
+    const guessChanged = g.tiebreaker && guessRaw!=='' && (!existing || String(existing.tiebreakerGuess)!==guessRaw);
+    if(!teamChanged && !guessChanged) return;
+    // 3.1 Validate Pick Entry (BR-07)
+    if(g.tiebreaker){
+      if(guessRaw===''){ keep(g,sel,guessRaw); errors.push(brErr('BR-07', `${label} is the tiebreaker game, so your pick needs a total-points guess.`)); return; }
+      if(!/^\d+$/.test(guessRaw) || Number(guessRaw)>150){ keep(g,sel,guessRaw); errors.push(brErr('BR-07', `Tiebreaker guess "${guessRaw}" must be a whole number from 0 to 150.`)); return; }
+      if(!sel){ keep(g,sel,guessRaw); errors.push(brErr('BR-07', `Pick a team in ${label} before entering a tiebreaker guess.`)); return; }
+    }
+    // 3.2 Check Game Lock (BR-01)
+    if(g.status!=='Open' || clock>=g.kickoff){
+      errors.push(brErr('BR-01', `${label} kicked off at ${fmt(g.kickoff)}. Your ${existing?'change':'pick'} was rejected${existing?' and your original pick stands':''}.`));
+      return;
+    }
+    // 3.3 Save Picks (one pick per player per game: update in place)
+    if(existing){
+      existing.pickedTeam = sel; existing.submittedAt = clock;
+      if(g.tiebreaker) existing.tiebreakerGuess = Number(guessRaw);
+    } else {
+      DB.Picks.push({pickId:nextId('K',DB.Picks,'pickId'), playerId:p.playerId, gameId:g.gameId, week:g.week, pickedTeam:sel,
+        tiebreakerGuess: g.tiebreaker?Number(guessRaw):null, submittedAt:clock, missed:false, result:null});
+    }
+    saved.push(`${esc(label)}: <b>${esc(teamName(sel))} ${fmtLine(lineFor(g,sel))}</b>${g.tiebreaker?` · tiebreaker ${Number(guessRaw)}`:''}`);
+  });
+  if(saved.length) save('Picks');
+  let html = '';
+  if(saved.length) html += ok(`Pick confirmation: ${saved.length} pick(s) saved at ${fmt(clock)}.`, saved);
+  if(errors.length) html += bad(`${errors.length} pick(s) rejected.`, errors);
+  if(!saved.length && !errors.length) html = bad('Nothing to save. Choose a team on at least one open game, or change an existing pick.');
+  setMsg('picks', html); render();
+}
+
+/* ---------------- COMMISSIONER DESK (1.0, 2.0, 4.0, 6.0 pick sheet) ---------------- */
+function vDesk(){
+  if(!isComm()) return `<h1>Commissioner Desk</h1>${bad(brErr('BR-06','You are acting as a player. Only the Commissioner can add players, post games, move the clock or enter scores.'))}
+    <p>Switch the <b>Acting as</b> selector to <b>Commissioner</b> to use this screen.</p>${foot('BR-06')}`;
+  const L = DB.League;
+  const scorable = DB.Games.filter(g=>g.status!=='Final').sort((a,b)=>a.kickoff<b.kickoff?-1:1);
+  const teamOpts = Object.keys(TEAMS).sort().map(c=>`<option value="${c}">${c} ${TEAMS[c]}</option>`).join('');
+  const weeks = weeksWithGames();
+  const sw = state.sheetWeek && weeks.includes(state.sheetWeek) ? state.sheetWeek : L.currentWeek;
+  return `<h1>Commissioner Desk</h1>
+  <p class="sub">League time <b>${fmt(L.demoClock)}</b> · current pick week <b>${L.currentWeek}</b> · ${DB.Players.length} of 12 players</p>
+
+  <div class="card"><h3 style="margin-top:0">1 · Demo clock &amp; current week <span class="note">(FR-04)</span></h3>
+    ${takeMsg('clock')}
+    <form novalidate id="clockForm"><div class="row">
+      <div><label for="ck">League clock</label><input id="ck" type="datetime-local" value="${L.demoClock}"></div>
+      <div><label for="cw">Current pick week</label><input id="cw" type="number" min="1" max="18" value="${L.currentWeek}" style="width:90px"></div>
+      <div><button class="btn" type="submit">Save clock &amp; week</button></div>
+      <div><button class="btn ghost sm" type="button" data-addh="1">+1 hour</button> <button class="btn ghost sm" type="button" data-addh="3">+3 hours</button> <button class="btn ghost sm" type="button" id="nextKick">Jump to next kickoff</button></div>
+    </div></form>
+    <p class="note">Moving the clock forward locks every game whose kickoff has passed (Open → Locked).</p>
+  </div>
+
+  <div class="card"><h3 style="margin-top:0">2 · Enter final score <span class="note">(FR-07, FR-08)</span></h3>
+    ${takeMsg('score')}
+    <form novalidate id="scoreForm"><div class="row">
+      <div style="min-width:260px"><label for="sg">Game</label><select id="sg">${scorable.map(g=>`<option value="${g.gameId}">Wk ${g.week}: ${g.away} @ ${g.home} · ${g.status} · ${fmt(g.kickoff)}</option>`).join('') || '<option value="">No games waiting for a score</option>'}</select></div>
+      <div><label for="sa">Away score</label><input id="sa" type="number" min="0" max="99" style="width:90px"></div>
+      <div><label for="sh">Home score</label><input id="sh" type="number" min="0" max="99" style="width:90px"></div>
+      <div><button class="btn" type="submit">Save final &amp; grade picks</button></div>
+    </div></form>
+  </div>
+
+  <div class="card"><h3 style="margin-top:0">3 · Post a game to the slate <span class="note">(FR-03)</span></h3>
+    ${takeMsg('game')}
+    <form novalidate id="gameForm"><div class="row">
+      <div><label for="gw">Week</label><input id="gw" type="number" min="1" max="18" value="${L.currentWeek+ (gamesInWeek(L.currentWeek).length>=8?1:0)}" style="width:80px"></div>
+      <div><label for="ga">Away team</label><select id="ga"><option value="">Choose…</option>${teamOpts}</select></div>
+      <div><label for="gh">Home team</label><select id="gh"><option value="">Choose…</option>${teamOpts}</select></div>
+      <div><label for="gs">Home line (e.g. -3.5)</label><input id="gs" type="number" step="0.5" style="width:110px"></div>
+      <div><label for="gk">Kickoff</label><input id="gk" type="datetime-local"></div>
+      <div><label class="opt" style="margin-top:18px"><input id="gt" type="checkbox"> Tiebreaker game</label></div>
+      <div><button class="btn" type="submit">Post game</button></div>
+    </div></form>
+    <p class="note">The home line is from the home team's view: -3.5 means the home team is favored by 3.5.</p>
+  </div>
+
+  <div class="card"><h3 style="margin-top:0">4 · Add a player <span class="note">(FR-02)</span></h3>
+    ${takeMsg('player')}
+    <form novalidate id="playerForm"><div class="row">
+      <div><label for="pn">Display name (synthetic)</label><input id="pn" maxlength="30" placeholder="e.g. Sam Ortega"></div>
+      <div><button class="btn" type="submit">Add player</button></div>
+    </div></form>
+    <p class="note">Roster: ${DB.Players.map(p=>esc(p.name)).join(', ')}</p>
+  </div>
+
+  <div class="card"><h3 style="margin-top:0">5 · League pick sheet <span class="note">(FR-11)</span></h3>
+    <div class="row"><div><label for="shw">Week</label><select id="shw">${weeks.map(x=>`<option ${x===sw?'selected':''}>${x}</option>`).join('')}</select></div></div>
+    ${pickSheet(sw)}
+  </div>
+  ${foot('FR-02, FR-03, FR-04, FR-07, FR-08, FR-11 · BR-01, BR-05, BR-06, BR-08, BR-09, BR-10, BR-11')}`;
+}
+
+function pickSheet(w){
+  const games = gamesInWeek(w);
+  if(!games.length) return '<p class="note">No games in this week.</p>';
+  const head = `<tr><th>Player</th>${games.map(g=>`<th>${g.away} @ ${g.home}<br><span class="note">${esc(lineText(g))} · ${g.status}${g.tiebreaker?' · TB':''}</span></th>`).join('')}</tr>`;
+  const body = DB.Players.map(p=>`<tr><td><b>${esc(p.name)}</b></td>${games.map(g=>{
+    const k = DB.Picks.find(x=>x.gameId===g.gameId && x.playerId===p.playerId);
+    if(!k) return `<td class="hidden">${g.status==='Open'?'not yet':'no pick'}</td>`;
+    if(!canSee(k, null)) return `<td class="hidden">✓ submitted<br>(hidden, BR-08)</td>`;
+    if(k.missed) return `<td>Missed <span class="badge r-L">L</span></td>`;
+    return `<td>${k.pickedTeam}${k.tiebreakerGuess!=null?` (TB ${k.tiebreakerGuess})`:''}${k.result?` <span class="badge r-${k.result}">${k.result}</span>`:''}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<div class="tscroll"><table>${head}${body}</table></div>`;
+}
+
+function lockGames(){              // part of 2.0: Open -> Locked at kickoff
+  const locked = [];
+  DB.Games.forEach(g=>{ if(g.status==='Open' && g.kickoff<=DB.League.demoClock){ g.status='Locked'; locked.push(`${g.away} @ ${g.home} (Wk ${g.week})`); } });
+  return locked;
+}
+function setClock(newClock, newWeek){
+  const L = DB.League, errs = [];
+  if(!newClock) errs.push('Enter a date and time for the league clock.');
+  else if(newClock < L.demoClock) errs.push(brErr('BR-01', `The clock cannot move backward from ${fmt(L.demoClock)} to ${fmt(newClock)}, because that would reopen games that already kicked off.`));
+  if(!Number.isInteger(newWeek) || newWeek<1 || newWeek>18) errs.push('Current week must be a whole number from 1 to 18.');
+  if(errs.length){ setMsg('clock', bad('Clock not changed.', errs)); return render(); }
+  L.demoClock = newClock; L.currentWeek = newWeek; save('League');
+  const locked = lockGames(); save('Games');
+  setMsg('clock', ok(`Clock set to ${fmt(newClock)}, current week ${newWeek}.`, locked.length ? locked.map(x=>'Locked: '+esc(x)) : ['No games reached kickoff.']));
+  render();
+}
+function enterScore(gid, aRaw, hRaw){
+  const g = gameById(gid), errs = [];
+  if(!g){ setMsg('score', bad('Choose a game.')); return render(); }
+  if(g.status==='Open') errs.push(brErr('BR-09', `${g.away} @ ${g.home} has not kicked off yet (kickoff ${fmt(g.kickoff)}). Move the clock past kickoff first.`));
+  if(g.status==='Final') errs.push(brErr('BR-09', 'This game already has a final score, and final scores cannot be changed.'));
+  const valid = s => /^\d+$/.test(s) && Number(s)<=99;
+  if(!valid(aRaw) || !valid(hRaw)) errs.push('Both scores must be whole numbers from 0 to 99.');
+  if(errs.length){ setMsg('score', bad('Score not saved.', errs)); return render(); }
+  g.awayScore = Number(aRaw); g.homeScore = Number(hRaw); g.status = 'Final'; save('Games');
+  const s = gradeGame(g); save('Picks');
+  const fav = g.spread<0 ? g.home : g.away;
+  setMsg('score', ok(`Final saved: ${g.away} ${g.awayScore} – ${g.home} ${g.homeScore}. Picks graded against ${esc(lineText(g))}.`,
+    [`${s.W} win(s), ${s.L} loss(es), ${s.P} push(es)`, s.missed?`${s.missed} missed pick(s) charged as losses (BR-02)`:'No missed picks',
+     `${fav} ${coverMargin(g,fav)>0?'covered':coverMargin(g,fav)===0?'pushed':'did not cover'} (cover margin ${fmtLine(coverMargin(g,fav))})`]));
+  render();
+}
+function postGame(f){
+  const errs = [];
+  const week = Number(f.gw), away=f.ga, home=f.gh, sp=f.gs.trim(), ko=f.gk, tb=f.gt;
+  if(!Number.isInteger(week) || week<1 || week>18) errs.push('Week must be a whole number from 1 to 18.');
+  if(!away || !home) errs.push('Choose both an away team and a home team.');
+  else if(away===home) errs.push('A team cannot play itself.');
+  const wk = DB.Games.filter(g=>g.week===week);
+  [away,home].forEach(t=>{ if(t && wk.some(g=>g.away===t||g.home===t)) errs.push(`${teamName(t)} already has a game in week ${week}.`); });
+  const spread = Number(sp);
+  if(sp==='' || isNaN(spread) || !Number.isInteger(spread*2) || Math.abs(spread)>30) errs.push(brErr('BR-10', `Line "${sp||'(blank)'}" must be in half-point steps between -30 and +30.`));
+  if(!ko) errs.push('Enter a kickoff date and time.');
+  else if(ko <= DB.League.demoClock) errs.push(brErr('BR-01', `Kickoff ${fmt(ko)} is not after the league clock (${fmt(DB.League.demoClock)}). A game cannot be posted after it has started.`));
+  if(tb && wk.some(g=>g.tiebreaker)) errs.push(brErr('BR-05', `Week ${week} already has a tiebreaker game. Each week has exactly one.`));
+  if(wk.length>=8) errs.push(`Week ${week} already has the maximum 8 featured games.`);
+  if(errs.length){ setMsg('game', bad('Game not posted.', errs)); return render(); }
+  const g = {gameId:nextId('G',DB.Games,'gameId'), week, away, home, spread, kickoff:ko, tiebreaker:!!tb, status:'Open', awayScore:null, homeScore:null};
+  DB.Games.push(g); save('Games');
+  const noTB = !DB.Games.some(x=>x.week===week && x.tiebreaker);
+  setMsg('game', ok(`Posted: Week ${week}, ${teamName(away)} @ ${teamName(home)}, line ${lineText(g)}, kickoff ${fmt(ko)}.`,
+    noTB?[`Reminder: week ${week} still needs one tiebreaker game (BR-05).`]:[]));
+  render();
+}
+function addPlayer(nameRaw){
+  const name = nameRaw.trim().replace(/\s+/g,' '), errs = [];
+  if(!/^[A-Za-z][A-Za-z .'-]{1,29}$/.test(name)) errs.push('Name must be 2–30 characters: letters, spaces, periods, apostrophes or hyphens.');
+  if(DB.Players.length>=12) errs.push(brErr('BR-11','The league already has 12 players.'));
+  if(DB.Players.some(p=>p.name.toLowerCase()===name.toLowerCase())) errs.push(brErr('BR-11', `A player named "${name}" already exists.`));
+  if(errs.length){ setMsg('player', bad('Player not added.', errs)); return render(); }
+  const p = {playerId:nextId('P',DB.Players,'playerId'), name, joined:DB.League.demoClock.slice(0,10)};
+  DB.Players.push(p); save('Players');
+  setMsg('player', ok(`Roster confirmation: ${esc(name)} added as ${p.playerId}. They can now be chosen in the role selector.`, ['Games already final are not re-graded for a new player.']));
+  render();
+}
+
+/* ---------------- STANDINGS & HISTORY (6.0) ---------------- */
+function vStand(){
+  const weeks = weeksWithGames();
+  const w = state.standWeek && weeks.includes(state.standWeek) ? state.standWeek : (weeks.includes(DB.League.currentWeek)?DB.League.currentWeek:weeks[weeks.length-1]);
+  const viewer = isComm()?null:state.role;
+  const ws = weekStandings(w);
+  const season = seasonStandings();
+  let banner = '';
+  if(ws.complete){
+    const names = ws.winners.map(r=>esc(r.player.name)).join(' and ');
+    const tie = ws.rows.filter(r=>r.pts===ws.rows[0].pts).length>1;
+    banner = `<div class="winner">🏆 Week ${w} winner: <b>${names}</b> with ${fmtPts(ws.rows[0].pts)} pts.
+      ${tie?` Tied on points, decided by the tiebreaker (${ws.tbGame.away} @ ${ws.tbGame.home} total = ${ws.actualTotal})${ws.winners.length>1?'; still tied, so the win is shared':''} (BR-05).`:''}</div>`;
+  } else banner = `<p class="note">Week ${w} is in progress: ${ws.games.filter(g=>g.status==='Final').length} of ${ws.games.length} games final. The winner is decided when every game is final (BR-05).</p>`;
+
+  const f = state.filt;
+  const teamsUsed = [...new Set(DB.Games.flatMap(g=>[g.away,g.home]))].sort();
+  let hist = DB.Picks.filter(k=>{
+    const g = gameById(k.gameId); if(!g) return false;
+    if(f.player && k.playerId!==f.player) return false;
+    if(f.week && k.week!==Number(f.week)) return false;
+    if(f.team && g.away!==f.team && g.home!==f.team) return false;
+    if(f.result){
+      if(f.result==='Missed' && !k.missed) return false;
+      if(f.result==='Pending' && k.result) return false;
+      if(['W','L','P'].includes(f.result) && k.result!==f.result) return false;
+    }
+    return true;
+  }).sort((a,b)=> b.week-a.week || (gameById(a.gameId).kickoff<gameById(b.gameId).kickoff?-1:1) || a.playerId.localeCompare(b.playerId));
+  const histRows = hist.map(k=>{
+    const g = gameById(k.gameId), p = playerById(k.playerId);
+    const vis = canSee(k, viewer);
+    return `<tr><td>${k.week}</td><td>${esc(p?p.name:k.playerId)}</td><td>${g.away} @ ${g.home}<br><span class="note">${esc(lineText(g))}</span></td>
+      <td>${!vis?'<span class="hidden">Hidden until kickoff (BR-08)</span>':k.missed?'<i>No pick</i>':esc(teamName(k.pickedTeam))+' '+fmtLine(lineFor(g,k.pickedTeam))}</td>
+      <td>${g.status==='Final'?`${g.awayScore}–${g.homeScore}`:g.status}</td>
+      <td>${k.result?`<span class="badge r-${k.result}">${{W:'Win',L:'Loss',P:'Push'}[k.result]}${k.missed?' (missed)':''}</span>`:'<span class="badge r-pend">Pending</span>'}</td></tr>`;
+  }).join('');
+  const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
+  return `<h1>Standings &amp; History</h1>
+  <h2>Weekly standings</h2>
+  <div class="row"><div><label for="stw">Week</label>${sel('stw', weeks.map(x=>[x,'Week '+x]), w)}</div></div>
+  ${banner}
+  <div class="tscroll"><table><tr><th>#</th><th>Player</th><th>W-L-P</th><th>Points</th><th>Tiebreaker guess</th><th>Off by</th></tr>
+  ${ws.rows.map((r,i)=>`<tr ${ws.winners.includes(r)?'style="background:#fff8e1"':''}><td>${i+1}</td><td>${esc(r.player.name)}</td><td>${r.W}-${r.L}-${r.P}</td><td><b>${fmtPts(r.pts)}</b></td>
+    <td>${r.guess==null?'—':(ws.tbGame && ws.tbGame.status==='Open' && r.player.playerId!==viewer?'<span class="hidden">hidden</span>':r.guess)}</td><td>${r.diff==null?'—':r.diff}</td></tr>`).join('')}
+  </table></div>
+  <p class="note">Win = 1, push = 0.5, loss or missed pick = 0 (BR-02, BR-03). Picks graded against the spread (BR-04).</p>
+
+  <h2>Season standings</h2>
+  <div class="tscroll"><table><tr><th>#</th><th>Player</th><th>W-L-P</th><th>Points</th><th>Weekly wins</th></tr>
+  ${season.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.player.name)}</td><td>${r.W}-${r.L}-${r.P}</td><td><b>${fmtPts(r.pts)}</b></td><td>${r.weekWins}</td></tr>`).join('')}
+  </table></div>
+
+  <h2>Pick history search</h2>
+  <div class="row">
+    <div><label for="fp">Player</label>${sel('fp', [['','All players'],...DB.Players.map(p=>[p.playerId,esc(p.name)])], f.player)}</div>
+    <div><label for="fw">Week</label>${sel('fw', [['','All weeks'],...weeks.map(x=>[x,'Week '+x])], f.week)}</div>
+    <div><label for="ft">Team</label>${sel('ft', [['','Any team'],...teamsUsed.map(t=>[t,t+' '+TEAMS[t]])], f.team)}</div>
+    <div><label for="fr">Result</label>${sel('fr', [['','Any result'],['W','Win'],['L','Loss'],['P','Push'],['Missed','Missed'],['Pending','Pending']], f.result)}</div>
+    <div><button class="btn ghost sm" id="clearF" type="button">Clear filters</button></div>
+  </div>
+  <p class="note">${hist.length} pick(s) match.</p>
+  <div class="tscroll"><table><tr><th>Wk</th><th>Player</th><th>Game</th><th>Pick</th><th>Score</th><th>Result</th></tr>${histRows||'<tr><td colspan="6" class="note">No picks match these filters.</td></tr>'}</table></div>
+  ${foot('FR-09 weekly and season standings, FR-10 pick history search · BR-02, BR-03, BR-04, BR-05, BR-08')}`;
+}
+
+/* ---------------- HOW THIS SYSTEM WORKS (end page) ---------------- */
+const REQ = {
+  FR:[
+    ['FR-01','The system shall show a home screen with a visible role selector (each Player or the Commissioner) and list what the selected role can do.'],
+    ['FR-02','The system shall let the Commissioner add a player to the league roster.'],
+    ['FR-03','The system shall let the Commissioner post a game to a week’s slate with away team, home team, line, kickoff time and tiebreaker flag.'],
+    ['FR-04','The system shall let the Commissioner set the league clock and current week, and shall change every game whose kickoff has passed from Open to Locked.'],
+    ['FR-05','The system shall let a Player submit or change a pick on each open game, plus a total-points guess on the tiebreaker game.'],
+    ['FR-06','The system shall reject a pick or pick change on a game that has kicked off and show the message for BR-01.'],
+    ['FR-07','The system shall let the Commissioner enter final scores for a locked game and change its status to Final.'],
+    ['FR-08','The system shall grade every player’s pick on a final game as Win, Loss or Push against the line, recording a loss for each missed pick.'],
+    ['FR-09','The system shall display weekly standings with the week’s winner and season standings with points and weekly wins.'],
+    ['FR-10','The system shall filter pick history by player, week, team and result.'],
+    ['FR-11','The system shall show the Commissioner a league pick sheet for any week, hiding picks on games that have not kicked off.'],
+    ['FR-12','The system shall restore the seeded demo data when “Reset demo data” is pressed.'],
+    ['FR-13','The system shall show, on each game in Make Picks, the percentage and number of submitted picks on each team, without showing who made them.']
+  ],
+  NFR:[
+    ['NFR-01','Usability','A first-time player shall be able to submit picks for a full week (5 games and a tiebreaker) in under 2 minutes without instructions.'],
+    ['NFR-02','Usability','Every rejected action shall display a message that names the business rule ID it broke.'],
+    ['NFR-03','Reliability','All players, games, picks and scores shall still be present after a browser refresh or after closing and reopening the tab (pass/fail).'],
+    ['NFR-04','Performance','Standings shall recalculate and display within 1 second for 12 players across 18 weeks of 8 games.'],
+    ['NFR-05','Portability','All screens shall be usable on a 375-px-wide phone screen and in current Chrome, Safari and Firefox.']
+  ],
+  BR: Object.entries(BR),
+  C:[
+    ['C-01','Platform: the system runs entirely in a web browser with data in localStorage. No login, database server or paid service.'],
+    ['C-02','Legal and data: synthetic player names only. No money, buy-ins, payouts or payment information of any kind.'],
+    ['C-03','Data source: no live NFL data feed. The Commissioner enters lines and final scores by hand.'],
+    ['C-04','Time and staff: built by one student in about four weeks using generative AI tools.'],
+    ['C-05','Hosting: free static hosting with a public link that stays live until grades are posted.']
+  ]
+};
+const TRACE = [
+  ['BR-01','2.0 (clock), 3.2 Check Game Lock','Gateway “Kickoff passed?” and task “Reject pick, show BR-01”','submitPicks(), setClock(), postGame()'],
+  ['BR-02','5.2 Match Picks to Players','Flow “Recorded as missed pick (BR-02)”','gradeGame(), pickResult()'],
+  ['BR-03','5.3 Determine Pick Result, 6.0','Task “Grade picks”','POINTS, weekStandings()'],
+  ['BR-04','5.1 Calculate Cover Margin, 5.3','Task “Grade picks”','coverMargin(), pickResult()'],
+  ['BR-05','2.0 (one tiebreaker), 6.0','Task “Calculate & publish standings”','postGame(), weekStandings()'],
+  ['BR-06','1.0, 2.0, 4.0 (Commissioner only)','Commissioner swimlane','vDesk(), vPicks() role check'],
+  ['BR-07','3.1 Validate Pick Entry, 3.3 Save Picks','Task “Submit picks + tiebreaker”','submitPicks()'],
+  ['BR-08','6.0 Produce Standings & Reports (incl. Pick Split)','Task “Check standings & pick history”','canSee(), pickSheet(), pickSplit()'],
+  ['BR-09','4.0 Record Final Scores','Task “Enter final scores”','enterScore()'],
+  ['BR-10','2.0 Manage Week Slate & Clock','Task “Post week slate”','postGame()'],
+  ['BR-11','1.0 Register Players','(league setup, before the weekly process)','addPlayer()']
+];
+
+function vHow(){
+  const t2 = rows => rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+  const dg = (id, title, file) => `<h3>${title}</h3><div class="dgwrap" id="${id}"></div>
+    <div class="cap"><span>Tool: hand-coded SVG (Gane &amp; Sarson DFD notation / BPMN 2.0) generated with Claude and checked against the Chapter 7 rules.</span>
+    <button class="btn ghost sm" data-dl="${id}" data-file="${file}">Download SVG</button></div>`;
+  return `<h1>How This System Works</h1>
+  <p class="sub">End page: target user, value model, requirements, data stores, DFDs and BPM for Sunday Pick'em.</p>
+
+  <div class="two">
+    <div class="card"><h3 style="margin-top:0">Target user and need</h3>
+      <p><b>Primary user group:</b> Friend groups who run a weekly NFL pick'em league in a group chat and need to lock in picks before kickoff, score them against the spread, and see standings without anyone tallying by hand.</p>
+      <p><b>Persona (synthetic):</b> Jordan Pike, 21, a college senior in a five-friend league from his old dorm. He makes picks on his phone Saturday night and wants proof his picks were in before kickoff, plus standings that update the moment a game ends instead of waiting for Monday's spreadsheet.</p>
+      <p><b>Secondary stakeholder:</b> the league Commissioner, who posts the featured games and lines each week, enters final scores, and settles disputes. Today that is about an hour of hand grading per week.</p>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Value model: Free service</h3>
+      <p><b>Who benefits:</b> players get fair, timestamped picks and instant standings; the Commissioner stops grading by hand.</p>
+      <p><b>Who bears the cost:</b> the Commissioner contributes about 10 minutes a week to post games and enter scores. Hosting is free static hosting, so the money cost is $0.</p>
+      <p><b>What keeps it going:</b> the friend group's rivalry. Bragging rights are the only prize; there is no money, buy-in or payout (C-02).</p>
+    </div>
+  </div>
+
+  <h2>Requirements</h2>
+  <div class="card req"><h3 style="margin-top:0">Functional requirements</h3><div class="tscroll"><table>${t2(REQ.FR)}</table></div></div>
+  <div class="card req"><h3 style="margin-top:0">Non-functional requirements</h3><div class="tscroll"><table><tr><th>ID</th><th>Category</th><th>Requirement</th></tr>${t2(REQ.NFR)}</table></div></div>
+  <div class="card req"><h3 style="margin-top:0">Business rules (rules of the league, true even on paper)</h3><div class="tscroll"><table>${t2(REQ.BR)}</table></div></div>
+  <div class="card req"><h3 style="margin-top:0">Constraints</h3><div class="tscroll"><table>${t2(REQ.C)}</table></div></div>
+
+  <h2>Data stores</h2>
+  <div class="card"><p class="note" style="margin-top:0">Each DFD data store is one localStorage key with exactly the same name.</p>
+  <div class="tscroll"><table><tr><th>DFD store</th><th>localStorage key</th><th>Key fields</th></tr>
+    <tr><td>D1 Players</td><td><code>Players</code></td><td>playerId (PK), name, joined</td></tr>
+    <tr><td>D2 Games</td><td><code>Games</code></td><td>gameId (PK), week, away, home, spread (home line), kickoff, tiebreaker, status (Open / Locked / Final), awayScore, homeScore</td></tr>
+    <tr><td>D3 Picks</td><td><code>Picks</code></td><td>pickId (PK), playerId (FK), gameId (FK), week, pickedTeam, tiebreakerGuess, submittedAt, missed, result (W / L / P)</td></tr>
+    <tr><td>D4 League</td><td><code>League</code></td><td>leagueName, currentWeek, demoClock</td></tr>
+  </table></div></div>
+
+  <h2>Process models</h2>
+  <p class="note">Notation: rounded rectangle = process (number on top), open-ended rectangle = data store, shaded square = source/sink. A diagonal line marks a repeated source/sink; a double line marks a repeated data store (used to avoid crossing lines). Dashed flows are error messages, shown only at the lowest level (Rule S).</p>
+  ${dg('dgCtx','Context diagram','context-diagram.svg')}
+  ${dg('dgL0','Level-0 DFD','level-0-dfd.svg')}
+  ${dg('dgL3','Level-1 DFD: Process 3.0 Submit Picks','level-1-submit-picks.svg')}
+  ${dg('dgL5','Level-1 DFD: Process 5.0 Grade Picks (enforces the most business rules)','level-1-grade-picks.svg')}
+  ${dg('dgBPM','BPM: one league week, end to end','bpm-league-week.svg')}
+  <p class="note">Every task is tagged <b>Manual</b> (people do it outside the software, on purpose) or <b>System · DFD x.0</b> (the DFD process that supports it). The exclusive gateway is “Kickoff passed?”; the exception path rejects a late pick and carries it into grading as a missed pick.</p>
+
+  <h3>Decision table: grading one pick (process 5.3)</h3>
+  <div class="card tscroll"><table>
+    <tr><th>Conditions / actions</th><th>Rule 1</th><th>Rule 2</th><th>Rule 3</th><th>Rule 4</th></tr>
+    <tr><td>Pick submitted before kickoff?</td><td>N</td><td>Y</td><td>Y</td><td>Y</td></tr>
+    <tr><td>Cover margin (score + line − opponent)</td><td>— (indifferent)</td><td>&gt; 0</td><td>= 0</td><td>&lt; 0</td></tr>
+    <tr><td>Result</td><td>Loss (BR-02)</td><td>Win</td><td>Push</td><td>Loss</td></tr>
+    <tr><td>Points (BR-03)</td><td>0</td><td>1</td><td>0.5</td><td>0</td></tr>
+  </table></div>
+
+  <h3>Business rule traceability</h3>
+  <div class="card tscroll"><table><tr><th>Rule</th><th>DFD process</th><th>BPM element</th><th>Code</th></tr>${t2(TRACE)}</table></div>
+
+  <h2>What the prototype cannot do (honest limits)</h2>
+  <div class="card"><ul>
+    <li>Data lives in one browser's localStorage, so friends on different phones would not share a league. A real version would need a shared database and real sign-in.</li>
+    <li>The role selector is not security: anyone can pick “Commissioner.” It only demonstrates what each role can do.</li>
+    <li>The demo clock replaces real time so lock-at-kickoff can be shown on demand.</li>
+    <li>Lines and scores are typed in by the Commissioner; there is no live sports data (C-03).</li>
+  </ul></div>
+  ${foot('All FR, NFR, BR and C items are listed above · AI use log kept separately')}`;
+}
+
+/* =========================================================
+   Diagram helper: Gane & Sarson DFDs and BPMN, drawn as SVG
+   ========================================================= */
+const NS = 'http://www.w3.org/2000/svg';
+function mk(tag, attrs, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, str, o={}){
+  const lines = String(str).split('\n'), size = o.size||13, lh = size*1.2;
+  const t = mk('text',{x, y:y-(lines.length-1)*lh/2, 'text-anchor':o.anchor||'middle','dominant-baseline':'middle',
+    'font-size':size, 'font-weight':o.weight||'normal', fill:o.fill||'#111', 'font-style':o.italic?'italic':'normal'}, parent);
+  lines.forEach((ln,i)=>{ const s=mk('tspan',{x, dy:i?lh:0},t); s.textContent=ln; });
+  return t;
+}
+function exitPt(n, A, B){                       // where the line A->B leaves node n (A inside n)
+  const dx=B[0]-A[0], dy=B[1]-A[1], hw=n.w/2, hh=n.h/2;
+  if(n.t==='start'||n.t==='end'){ const L=Math.hypot(dx,dy); return [n.cx+dx/L*hw, n.cy+dy/L*hw]; }
+  if(n.t==='xor'){ const k=1/(Math.abs(dx)/hw+Math.abs(dy)/hh); return [n.cx+dx*k, n.cy+dy*k]; }
+  const tx = dx>0 ? (n.cx+hw-A[0])/dx : dx<0 ? (n.cx-hw-A[0])/dx : Infinity;
+  const ty = dy>0 ? (n.cy+hh-A[1])/dy : dy<0 ? (n.cy-hh-A[1])/dy : Infinity;
+  const t = Math.min(tx,ty); return [A[0]+dx*t, A[1]+dy*t];
+}
+function drawNode(g, n){
+  const x=n.cx-n.w/2, y=n.cy-n.h/2;
+  if(n.t==='ent'){
+    mk('rect',{x:x+4,y:y+4,width:n.w,height:n.h,fill:'#8f9bab'},g);
+    mk('rect',{x,y,width:n.w,height:n.h,fill:'#dfe8f3',stroke:'#1d2a3a','stroke-width':1.5},g);
+    if(n.rep) mk('line',{x1:x+n.w-16,y1:y+n.h,x2:x+n.w,y2:y+n.h-16,stroke:'#1d2a3a','stroke-width':1.5},g);
+    txt(g,n.cx,n.cy,n.label,{size:14,weight:'bold'});
+  } else if(n.t==='proc'){
+    mk('rect',{x,y,width:n.w,height:n.h,rx:12,fill:n.dash?'#f7f7f7':'#fff',stroke:'#1d2a3a','stroke-width':1.6,'stroke-dasharray':n.dash?'6 4':'none'},g);
+    mk('line',{x1:x,y1:y+24,x2:x+n.w,y2:y+24,stroke:'#1d2a3a','stroke-width':1.2},g);
+    txt(g,n.cx,y+13,n.num,{size:13,weight:'bold'});
+    const bodyMid = n.br ? y+24+(n.h-24-16)/2 : y+24+(n.h-24)/2;
+    txt(g,n.cx,bodyMid,n.label,{size:13.5});
+    if(n.br) txt(g,n.cx,y+n.h-11,n.br,{size:10.5,fill:'#6b3d00',italic:true});
+  } else if(n.t==='store'){
+    mk('rect',{x,y,width:n.w,height:n.h,fill:'#f4f6f8'},g);
+    mk('path',{d:`M${x+n.w},${y} H${x} V${y+n.h} H${x+n.w}`,fill:'none',stroke:'#1d2a3a','stroke-width':1.6},g);
+    mk('line',{x1:x+44,y1:y,x2:x+44,y2:y+n.h,stroke:'#1d2a3a','stroke-width':1.2},g);
+    if(n.rep) mk('line',{x1:x+6,y1:y,x2:x+6,y2:y+n.h,stroke:'#1d2a3a','stroke-width':1.2},g);
+    txt(g,x+(n.rep?25:22),n.cy,n.num,{size:13,weight:'bold'});
+    txt(g,x+44+(n.w-44)/2,n.cy,n.label,{size:13.5});
+  } else if(n.t==='start'||n.t==='end'){
+    mk('circle',{cx:n.cx,cy:n.cy,r:n.w/2,fill:n.t==='start'?'#e3f5e6':'#fbe3e3',stroke:n.t==='start'?'#1d7a46':'#b42318','stroke-width':n.t==='start'?1.6:4.5},g);
+    txt(g,n.cx,n.cy+n.w/2+14,n.label,{size:11.5});
+  } else if(n.t==='task'){
+    mk('rect',{x,y,width:n.w,height:n.h,rx:10,fill:n.manual?'#fff':'#e9f1fc',stroke:'#1d2a3a','stroke-width':1.4,'stroke-dasharray':n.manual?'none':'none'},g);
+    txt(g,n.cx,n.cy-7,n.label,{size:12});
+    txt(g,n.cx,y+n.h-9,n.manual?'Manual':'System · DFD '+n.dfd,{size:10,weight:'bold',fill:n.manual?'#7a4b00':'#1f4f86'});
+  } else if(n.t==='xor'){
+    mk('polygon',{points:`${n.cx},${y} ${x+n.w},${n.cy} ${n.cx},${y+n.h} ${x},${n.cy}`,fill:'#fff6d8',stroke:'#1d2a3a','stroke-width':1.5},g);
+    const d=n.w*0.16;
+    mk('line',{x1:n.cx-d,y1:n.cy-d,x2:n.cx+d,y2:n.cy+d,stroke:'#1d2a3a','stroke-width':2.2},g);
+    mk('line',{x1:n.cx+d,y1:n.cy-d,x2:n.cx-d,y2:n.cy+d,stroke:'#1d2a3a','stroke-width':2.2},g);
+    txt(g,n.cx,y-18,n.label,{size:11.5,weight:'bold'});
+  }
+}
+function drawDiagram(host, spec){
+  host.innerHTML='';
+  const svg = mk('svg',{xmlns:NS, viewBox:`0 0 ${spec.w} ${spec.h}`, width:spec.w, height:spec.h, 'font-family':'Arial, Helvetica, sans-serif'});
+  svg.style.width='100%'; svg.style.height='auto'; svg.style.minWidth=(spec.minW||Math.min(spec.w,900))+'px';
+  host.appendChild(svg);
+  const mid = spec.id+'-arr';
+  const defs = mk('defs',{},svg);
+  const m = mk('marker',{id:mid,viewBox:'0 0 10 10',refX:'9.5',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse',markerUnits:'strokeWidth'},defs);
+  mk('path',{d:'M0,0 L10,5 L0,10 z',fill:'#1d2a3a'},m);
+  mk('rect',{x:0,y:0,width:spec.w,height:spec.h,fill:'#fff'},svg);
+  if(spec.title) txt(svg, 14, 18, spec.title, {anchor:'start', size:13, weight:'bold', fill:'#555'});
+  if(spec.pool){
+    const P=spec.pool;
+    mk('rect',{x:P.x,y:P.y,width:P.w,height:P.h,fill:'#fff',stroke:'#1d2a3a','stroke-width':1.6},svg);
+    mk('line',{x1:P.x+32,y1:P.y,x2:P.x+32,y2:P.y+P.h,stroke:'#1d2a3a','stroke-width':1.2},svg);
+    const pt = txt(svg,0,0,P.label,{size:13,weight:'bold'}); pt.setAttribute('transform',`translate(${P.x+16},${P.y+P.h/2}) rotate(-90)`);
+    P.lanes.forEach((L,i)=>{
+      if(i) mk('line',{x1:P.x+32,y1:L.y,x2:P.x+P.w,y2:L.y,stroke:'#1d2a3a','stroke-width':1.2},svg);
+      mk('rect',{x:P.x+32,y:L.y,width:96,height:L.h,fill:L.fill||'#f3f5f8'},svg);
+      mk('line',{x1:P.x+128,y1:L.y,x2:P.x+128,y2:L.y+L.h,stroke:'#9aa6b5','stroke-width':1},svg);
+      txt(svg,P.x+80,L.y+L.h/2,L.name,{size:13,weight:'bold'});
+    });
+  }
+  const N={}; spec.nodes.forEach(n=>N[n.id]=n);
+  const gE=mk('g',{},svg), gN=mk('g',{},svg), gL=mk('g',{},svg);
+  spec.edges.forEach(e=>{
+    const a=N[e.f], b=N[e.t];
+    let pts;
+    if(e.via){
+      pts=[exitPt(a,[a.cx,a.cy],e.via[0]), ...e.via, exitPt(b,[b.cx,b.cy],e.via[e.via.length-1])];
+    } else {
+      let sh=[0,0];
+      if(e.sh) sh=e.sh;
+      else if(e.off){ const [p,q]=[a,b].sort((x,y)=>x.id<y.id?-1:1); const dx=q.cx-p.cx, dy=q.cy-p.cy, L=Math.hypot(dx,dy); sh=[-dy/L*e.off, dx/L*e.off]; }
+      const A=[a.cx+sh[0],a.cy+sh[1]], B=[b.cx+sh[0],b.cy+sh[1]];
+      pts=[exitPt(a,A,B), exitPt(b,B,A)];
+    }
+    const attrs={points:pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:'none',stroke:'#1d2a3a','stroke-width':1.4,'marker-end':`url(#${mid})`};
+    if(e.both) attrs['marker-start']=`url(#${mid})`;
+    if(e.dash) attrs['stroke-dasharray']='6 4';
+    mk('polyline',attrs,gE);
+    if(e.label){
+      // label at fraction along the path
+      const segs=[]; let tot=0;
+      for(let i=1;i<pts.length;i++){ const L=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); segs.push(L); tot+=L; }
+      let want=tot*(e.lt==null?0.5:e.lt), i=0; while(i<segs.length-1 && want>segs[i]){ want-=segs[i]; i++; }
+      const f=segs[i]?want/segs[i]:0;
+      let lx=pts[i][0]+(pts[i+1][0]-pts[i][0])*f, ly=pts[i][1]+(pts[i+1][1]-pts[i][1])*f;
+      if(e.lo){ lx+=e.lo[0]; ly+=e.lo[1]; }
+      const gl=mk('g',{},gL);
+      const t=txt(gl,lx,ly,e.label,{size:e.ls||11,fill:e.dash?'#7a1a12':'#1b2430',italic:!!e.dash});
+      const bb=t.getBBox();
+      const r=mk('rect',{x:bb.x-3,y:bb.y-1,width:bb.width+6,height:bb.height+2,fill:'#fff','fill-opacity':0.92,rx:3});
+      gl.insertBefore(r,t);
+    }
+  });
+  spec.nodes.forEach(n=>drawNode(gN,n));
+  if(spec.legend) spec.legend(svg);
+}
+
+/* ---------- diagram specs ---------- */
+const DIAGRAMS = {
+  dgCtx:{ id:'ctx', w:1040, h:430, title:'Context diagram · Sunday Pick’em', minW:820,
+    nodes:[
+      {id:'PL',t:'ent',cx:110,cy:220,w:150,h:180,label:'Player'},
+      {id:'S',t:'proc',cx:525,cy:220,w:190,h:250,num:'0',label:'Sunday Pick’em\nSystem'},
+      {id:'C',t:'ent',cx:935,cy:220,w:160,h:236,label:'Commissioner'}
+    ],
+    edges:[
+      {f:'PL',t:'S',sh:[0,-72],label:'Weekly Picks'},
+      {f:'PL',t:'S',sh:[0,-43],label:'Report Request'},
+      {f:'S',t:'PL',sh:[0,-14],label:'Pick Confirmation'},
+      {f:'S',t:'PL',sh:[0,14],label:'Standings Report'},
+      {f:'S',t:'PL',sh:[0,43],label:'Pick History'},
+      {f:'S',t:'PL',sh:[0,72],label:'Pick Split'},
+      {f:'C',t:'S',sh:[0,-98],label:'New Player Details'},
+      {f:'C',t:'S',sh:[0,-70],label:'Game Slate Entry'},
+      {f:'C',t:'S',sh:[0,-42],label:'Demo Clock Setting'},
+      {f:'C',t:'S',sh:[0,-14],label:'Final Scores'},
+      {f:'C',t:'S',sh:[0,14],label:'Report Request'},
+      {f:'S',t:'C',sh:[0,42],label:'Update Confirmation'},
+      {f:'S',t:'C',sh:[0,70],label:'Standings Report'},
+      {f:'S',t:'C',sh:[0,98],label:'League Pick Sheet'}
+    ]},
+  dgL0:{ id:'l0', w:1330, h:890, title:'Level-0 DFD · Sunday Pick’em', minW:1000,
+    nodes:[
+      {id:'C',t:'ent',cx:680,cy:62,w:190,h:56,label:'Commissioner'},
+      {id:'P1',t:'proc',cx:380,cy:175,w:180,h:104,num:'1.0',label:'Register\nPlayers',br:'BR-06, BR-11'},
+      {id:'P2',t:'proc',cx:980,cy:175,w:190,h:104,num:'2.0',label:'Manage Week\nSlate & Clock',br:'BR-01, BR-05, BR-10'},
+      {id:'D1',t:'store',cx:380,cy:310,w:190,h:40,num:'D1',label:'Players'},
+      {id:'D4',t:'store',cx:680,cy:322,w:190,h:40,num:'D4',label:'League'},
+      {id:'D2',t:'store',cx:980,cy:310,w:190,h:40,num:'D2',label:'Games'},
+      {id:'PL',t:'ent',cx:82,cy:450,w:128,h:64,label:'Player'},
+      {id:'P3',t:'proc',cx:380,cy:450,w:180,h:104,num:'3.0',label:'Submit\nPicks',br:'BR-01, BR-07'},
+      {id:'P4',t:'proc',cx:980,cy:450,w:180,h:104,num:'4.0',label:'Record Final\nScores',br:'BR-06, BR-09'},
+      {id:'C2',t:'ent',cx:1245,cy:450,w:140,h:64,label:'Commissioner',rep:true},
+      {id:'D3',t:'store',cx:680,cy:570,w:190,h:40,num:'D3',label:'Picks'},
+      {id:'P6',t:'proc',cx:380,cy:690,w:190,h:104,num:'6.0',label:'Produce Standings\n& Reports',br:'BR-03, BR-05, BR-08'},
+      {id:'P5',t:'proc',cx:980,cy:690,w:180,h:104,num:'5.0',label:'Grade\nPicks',br:'BR-02, BR-03, BR-04'},
+      {id:'D1b',t:'store',cx:1235,cy:690,w:150,h:40,num:'D1',label:'Players',rep:true},
+      {id:'D1c',t:'store',cx:100,cy:835,w:150,h:40,num:'D1',label:'Players',rep:true},
+      {id:'D2b',t:'store',cx:380,cy:850,w:170,h:40,num:'D2',label:'Games',rep:true},
+      {id:'C3',t:'ent',cx:800,cy:840,w:190,h:56,label:'Commissioner',rep:true}
+    ],
+    edges:[
+      {f:'C',t:'P1',off:-16,label:'New Player Details',lt:0.62},
+      {f:'P1',t:'C',off:16,label:'Update Confirmation',lt:0.72},
+      {f:'C',t:'P2',off:-32,label:'Game Slate Entry',lt:0.28},
+      {f:'C',t:'P2',off:0,label:'Demo Clock Setting',lt:0.55},
+      {f:'P2',t:'C',off:32,label:'Update Confirmation',lt:0.2},
+      {f:'P1',t:'D1',both:true,label:'Player Record'},
+      {f:'P2',t:'D2',both:true,label:'Game Record'},
+      {f:'P2',t:'D4',label:'League Settings',lt:0.4},
+      {f:'PL',t:'P3',off:-14,label:'Weekly Picks',lo:[0,10],ls:10.5},
+      {f:'P3',t:'PL',off:14,label:'Pick Confirmation',lo:[0,-10],ls:10.5},
+      {f:'D1',t:'P3',label:'Player Record'},
+      {f:'D4',t:'P3',label:'Demo Clock',lt:0.45},
+      {f:'D2',t:'P3',label:'Kickoff Time & Status',lt:0.22},
+      {f:'P3',t:'D3',label:'Pick Record',lt:0.55},
+      {f:'C2',t:'P4',off:-14,label:'Final Scores',lo:[0,10],ls:10.5},
+      {f:'P4',t:'C2',off:14,label:'Update Confirmation',lo:[0,-10],ls:10.5},
+      {f:'D2',t:'P4',both:true,label:'Game Record'},
+      {f:'P4',t:'P5',label:'Finalized Game'},
+      {f:'D3',t:'P5',off:-16,label:'Submitted Picks',lt:0.3},
+      {f:'P5',t:'D3',off:16,label:'Graded Pick',lt:0.3},
+      {f:'D1b',t:'P5',label:'Player List',lo:[0,-12]},
+      {f:'PL',t:'P6',off:-45,label:'Report Request',lt:0.25},
+      {f:'P6',t:'PL',off:-15,label:'Standings Report',lt:0.4},
+      {f:'P6',t:'PL',off:15,label:'Pick History',lt:0.7},
+      {f:'P6',t:'PL',off:45,label:'Pick Split',lt:0.5},
+      {f:'D1c',t:'P6',label:'Player List',lt:0.45},
+      {f:'D2b',t:'P6',label:'Game Results',lt:0.5},
+      {f:'D3',t:'P6',label:'Graded Picks',lt:0.35},
+      {f:'D4',t:'P6',label:'Demo Clock',lt:0.72},
+      {f:'C3',t:'P6',off:-26,label:'Report Request',lt:0.25},
+      {f:'P6',t:'C3',off:0,label:'Standings Report',lt:0.5},
+      {f:'P6',t:'C3',off:26,label:'League Pick Sheet',lt:0.75}
+    ]},
+  dgL3:{ id:'l3', w:1120, h:500, title:'Level-1 DFD · explodes 3.0 Submit Picks', minW:900,
+    nodes:[
+      {id:'PL',t:'ent',cx:78,cy:180,w:124,h:64,label:'Player'},
+      {id:'P31',t:'proc',cx:370,cy:180,w:180,h:100,num:'3.1',label:'Validate\nPick Entry',br:'BR-07'},
+      {id:'D1',t:'store',cx:370,cy:62,w:180,h:40,num:'D1',label:'Players'},
+      {id:'P32',t:'proc',cx:620,cy:310,w:180,h:100,num:'3.2',label:'Check\nGame Lock',br:'BR-01'},
+      {id:'D2',t:'store',cx:520,cy:455,w:170,h:40,num:'D2',label:'Games'},
+      {id:'D4',t:'store',cx:750,cy:455,w:170,h:40,num:'D4',label:'League'},
+      {id:'P33',t:'proc',cx:870,cy:180,w:180,h:100,num:'3.3',label:'Save\nPicks',br:'BR-07 (one per game)'},
+      {id:'D3',t:'store',cx:870,cy:62,w:170,h:40,num:'D3',label:'Picks'},
+      {id:'PL2',t:'ent',cx:1045,cy:310,w:124,h:64,label:'Player',rep:true}
+    ],
+    edges:[
+      {f:'PL',t:'P31',off:-14,label:'Weekly Picks',lo:[0,11]},
+      {f:'P31',t:'PL',off:14,dash:true,label:'Entry Error Message (BR-07)',lo:[0,-12],ls:10.5},
+      {f:'D1',t:'P31',label:'Player Record'},
+      {f:'P31',t:'P32',label:'Valid Pick Entry'},
+      {f:'D2',t:'P32',label:'Kickoff Time\n& Status'},
+      {f:'D4',t:'P32',label:'Demo Clock'},
+      {f:'P32',t:'PL',via:[[78,310]],dash:true,label:'Late Pick Rejection (BR-01)',lt:0.35},
+      {f:'P32',t:'P33',label:'Open-Game Picks'},
+      {f:'P33',t:'D3',label:'Pick Record'},
+      {f:'P33',t:'PL2',label:'Pick Confirmation'}
+    ]},
+  dgL5:{ id:'l5', w:1110, h:460, title:'Level-1 DFD · explodes 5.0 Grade Picks', minW:900,
+    nodes:[
+      {id:'P4',t:'proc',cx:110,cy:110,w:170,h:96,num:'4.0',label:'Record Final\nScores',br:'(Level-0 process)',dash:true},
+      {id:'P51',t:'proc',cx:380,cy:110,w:190,h:100,num:'5.1',label:'Calculate\nCover Margin',br:'BR-04'},
+      {id:'D3',t:'store',cx:110,cy:310,w:170,h:40,num:'D3',label:'Picks'},
+      {id:'D1',t:'store',cx:110,cy:405,w:170,h:40,num:'D1',label:'Players'},
+      {id:'P52',t:'proc',cx:380,cy:340,w:190,h:100,num:'5.2',label:'Match Picks\nto Players',br:'BR-02, BR-07'},
+      {id:'P53',t:'proc',cx:660,cy:225,w:190,h:100,num:'5.3',label:'Determine\nPick Result',br:'BR-03, BR-04'},
+      {id:'P54',t:'proc',cx:930,cy:225,w:180,h:100,num:'5.4',label:'Save Graded\nPicks'},
+      {id:'D3b',t:'store',cx:930,cy:385,w:170,h:40,num:'D3',label:'Picks',rep:true}
+    ],
+    edges:[
+      {f:'P4',t:'P51',label:'Finalized Game\n(scores + line)'},
+      {f:'P51',t:'P53',label:'Cover Margins'},
+      {f:'D3',t:'P52',label:'Submitted Picks'},
+      {f:'D1',t:'P52',label:'Player List'},
+      {f:'P52',t:'P53',label:'Player Pick List\n(incl. missed)'},
+      {f:'P53',t:'P54',label:'Pick Results'},
+      {f:'P54',t:'D3b',label:'Graded Pick'}
+    ]},
+  dgBPM:{ id:'bpm', w:2240, h:530, title:'', minW:1950,
+    pool:{x:10,y:10,w:2220,h:510,label:'League week (one NFL week)',lanes:[
+      {name:'Commissioner',y:10,h:165},{name:'Player',y:175,h:150},{name:'Pick’em\nSystem',y:325,h:195,fill:'#eaf1fb'}]},
+    nodes:[
+      {id:'s',t:'start',cx:200,cy:92,w:34,h:34,label:'Week begins'},
+      {id:'t1',t:'task',cx:305,cy:92,w:128,h:64,label:'Choose featured\ngames & lines',manual:true},
+      {id:'t2',t:'task',cx:455,cy:92,w:128,h:64,label:'Post week\nslate',dfd:'2.0'},
+      {id:'t3',t:'task',cx:605,cy:250,w:128,h:64,label:'Debate picks\nin group chat',manual:true},
+      {id:'t4',t:'task',cx:755,cy:250,w:128,h:64,label:'Submit picks\n+ tiebreaker',dfd:'3.0'},
+      {id:'g1',t:'xor',cx:895,cy:385,w:56,h:56,label:'Kickoff passed?'},
+      {id:'t5',t:'task',cx:1030,cy:385,w:128,h:60,label:'Save picks',dfd:'3.0'},
+      {id:'t6',t:'task',cx:1030,cy:470,w:128,h:56,label:'Reject pick,\nshow BR-01',dfd:'3.0'},
+      {id:'t7',t:'task',cx:1180,cy:92,w:128,h:64,label:'Advance clock;\ngames lock',dfd:'2.0'},
+      {id:'t8',t:'task',cx:1330,cy:92,w:128,h:64,label:'Watch games,\ncheck official scores',manual:true},
+      {id:'t9',t:'task',cx:1480,cy:92,w:128,h:64,label:'Enter final\nscores',dfd:'4.0'},
+      {id:'t10',t:'task',cx:1630,cy:385,w:128,h:64,label:'Grade picks\n(missed = loss)',dfd:'5.0'},
+      {id:'t11',t:'task',cx:1780,cy:385,w:128,h:64,label:'Calculate &\npublish standings',dfd:'6.0'},
+      {id:'t12',t:'task',cx:1930,cy:250,w:128,h:64,label:'Check standings\n& pick history',dfd:'6.0'},
+      {id:'t13',t:'task',cx:2080,cy:92,w:128,h:64,label:'Announce weekly\nwinner in chat',manual:true},
+      {id:'e',t:'end',cx:2190,cy:92,w:34,h:34,label:'Week closed'}
+    ],
+    edges:[
+      {f:'s',t:'t1'},{f:'t1',t:'t2'},
+      {f:'t2',t:'t3',via:[[530,92],[530,250]]},
+      {f:'t3',t:'t4'},
+      {f:'t4',t:'g1',via:[[755,385]]},
+      {f:'g1',t:'t5',label:'No',lo:[0,-11]},
+      {f:'g1',t:'t6',via:[[895,470]],label:'Yes (exception)',lt:0.82,lo:[0,-11]},
+      {f:'t5',t:'t7',via:[[1105,385],[1105,92]]},
+      {f:'t7',t:'t8'},{f:'t8',t:'t9'},
+      {f:'t9',t:'t10',via:[[1555,92],[1555,385]]},
+      {f:'t6',t:'t10',via:[[1630,470]],label:'Recorded as missed pick (BR-02)',lt:0.4,lo:[0,-11]},
+      {f:'t10',t:'t11'},
+      {f:'t11',t:'t12',via:[[1855,385],[1855,250]]},
+      {f:'t12',t:'t13',via:[[2005,250],[2005,92]]},
+      {f:'t13',t:'e'}
+    ]}
+};
+function drawAllDiagrams(){
+  Object.keys(DIAGRAMS).forEach(id=>{ const host=document.getElementById(id); if(host) drawDiagram(host, DIAGRAMS[id]); });
+}
+function downloadSVG(id, file){
+  const svg = document.querySelector('#'+id+' svg'); if(!svg) return;
+  const clone = svg.cloneNode(true); clone.removeAttribute('style');
+  const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', e=>{
+  const nb = e.target.closest('#nav button');
+  if(nb){ state.view = nb.dataset.v; render(); window.scrollTo(0,0); return; }
+  const go = e.target.closest('[data-go]');
+  if(go && go.dataset.go){ state.view = go.dataset.go; render(); window.scrollTo(0,0); return; }
+  if(e.target.id==='resetBtn'){
+    if(confirm('Reset all league data to the original demo data?')){ seed(); saveAll(); state.msgs={}; state.filt={player:'',week:'',team:'',result:''};
+      setMsg('home', ok('Demo data restored.')); state.view='home'; render(); }
+    return;
+  }
+  const ah = e.target.closest('[data-addh]');
+  if(ah){ const d=parseDT(DB.League.demoClock); d.setHours(d.getHours()+Number(ah.dataset.addh)); setClock(toDT(d), DB.League.currentWeek); return; }
+  if(e.target.id==='nextKick'){
+    const nxt = DB.Games.filter(g=>g.status==='Open').map(g=>g.kickoff).sort()[0];
+    if(!nxt){ setMsg('clock', bad('No open games are waiting to kick off.')); render(); return; }
+    setClock(nxt, DB.League.currentWeek); return;
+  }
+  if(e.target.id==='clearF'){ state.filt={player:'',week:'',team:'',result:''}; render(); return; }
+  const dl = e.target.closest('[data-dl]');
+  if(dl){ downloadSVG(dl.dataset.dl, dl.dataset.file); }
+});
+document.addEventListener('change', e=>{
+  const id = e.target.id;
+  if(id==='roleSel'){ state.role = e.target.value; state.msgs={}; state.draft={}; render(); return; }
+  if(id==='pw'){ state.picksWeek = Number(e.target.value); state.draft={}; render(); return; }
+  if(id==='shw'){ state.sheetWeek = Number(e.target.value); render(); return; }
+  if(id==='stw'){ state.standWeek = Number(e.target.value); render(); return; }
+  const fm = {fp:'player', fw:'week', ft:'team', fr:'result'}[id];
+  if(fm){ state.filt[fm] = e.target.value; render(); }
+});
+document.addEventListener('submit', e=>{
+  e.preventDefault();
+  const f = e.target, v = id => (f.querySelector('#'+id)||{}).value;
+  if(f.id==='pickForm') submitPicks(f);
+  else if(f.id==='clockForm') setClock(v('ck'), Number(v('cw')));
+  else if(f.id==='scoreForm') enterScore(v('sg'), (v('sa')||'').trim(), (v('sh')||'').trim());
+  else if(f.id==='gameForm') postGame({gw:v('gw'), ga:v('ga'), gh:v('gh'), gs:v('gs')||'', gk:v('gk'), gt:f.querySelector('#gt').checked});
+  else if(f.id==='playerForm') addPlayer(v('pn')||'');
+});
+
+loadDB();
+render();
+</script>
+</body>
+</html>
