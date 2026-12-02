@@ -54,6 +54,10 @@
   .opt{border:1px solid #b9c3cf;border-radius:8px;padding:7px 10px;cursor:pointer;display:flex;gap:7px;align-items:center;font-size:14px;color:var(--ink);margin:0}
   .opt input{margin:0}
   .note{font-size:13px;color:var(--muted)}
+  .split{font-size:13px;font-weight:600;color:var(--navy2);margin-left:2px}
+  .splitwrap{margin-top:8px;max-width:420px}
+  .sbar{height:8px;border-radius:5px;background:#c9d6e6;overflow:hidden;margin-top:3px}
+  .sbar span{display:block;height:100%;background:var(--navy2)}
   .msg{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px}
   .msg.ok{background:var(--wbg);border:1px solid #b6e0c5;color:#14532d}
   .msg.err{background:var(--lbg);border:1px solid #f3b8b1;color:#7a1a12}
@@ -106,7 +110,7 @@ const BR = {
   'BR-05':'Each week has exactly one tiebreaker game. The week’s winner has the most points; a tie goes to the guess closest to the tiebreaker game’s total points; if still tied, the win is shared.',
   'BR-06':'Only the Commissioner may add players, set the slate and lines, move the clock and enter final scores.',
   'BR-07':'One pick per player per game. A pick on the tiebreaker game must include a total-points guess, a whole number from 0 to 150.',
-  'BR-08':'A player’s pick stays hidden from everyone else, including the Commissioner, until that game kicks off.',
+  'BR-08':'A player’s individual pick stays hidden from everyone else, including the Commissioner, until that game kicks off. Before kickoff, only the league-wide percentage on each side is shown.',
   'BR-09':'Final scores may be entered only after kickoff, and a final score cannot be changed once entered.',
   'BR-10':'Lines are set in half-point steps between -30 and +30.',
   'BR-11':'A league has at most 12 players, and no two players share a name.'
@@ -268,6 +272,13 @@ function seasonStandings(){
   rows.sort((a,b)=>b.pts-a.pts || b.weekWins-a.weekWins || a.player.name.localeCompare(b.player.name));
   return rows;
 }
+// Pick split (FR-13): share of submitted picks on each side; missed picks are not counted
+function pickSplit(g){
+  const ks = DB.Picks.filter(k=>k.gameId===g.gameId && k.pickedTeam);
+  const total = ks.length, away = ks.filter(k=>k.pickedTeam===g.away).length;
+  const pct = n => total ? Math.round(n/total*100) : 0;
+  return {total, away, home: total-away, awayPct: pct(away), homePct: total ? 100-pct(away) : 0};
+}
 // BR-08 visibility: the picker always sees their own pick; others only after kickoff
 function canSee(pk, viewerId){
   if(pk.playerId===viewerId) return true;
@@ -334,7 +345,7 @@ function vHome(){
     <div class="card" style="${!isComm()?'outline:2px solid #ffd166':''}">
       <h3 style="margin-top:0">If you are a Player</h3>
       <ul>
-        <li><b>Make Picks</b>: pick a side on each open game and guess the tiebreaker total.</li>
+        <li><b>Make Picks</b>: pick a side on each open game, see what % of the league took each side, and guess the tiebreaker total.</li>
         <li><b>Standings &amp; History</b>: see weekly and season standings and search past picks.</li>
         <li>You cannot open the Commissioner Desk (BR-06).</li>
       </ul>
@@ -383,14 +394,18 @@ function vPicks(){
       const res = pk ? pk.result : null;
       return `<div class="game">${head}<div style="margin-top:6px">Your pick: <b>${pk&&pk.pickedTeam?esc(teamName(pk.pickedTeam))+' ('+fmtLine(lineFor(g,pk.pickedTeam))+')':'No pick (missed)'}</b>
         ${res?` <span class="badge r-${res}">${{W:'Win',L:'Loss',P:'Push'}[res]}</span>`:''}
-        ${g.tiebreaker&&pk&&pk.tiebreakerGuess!=null?` · Your tiebreaker: ${pk.tiebreakerGuess} (actual ${g.awayScore+g.homeScore})`:''}</div></div>`;
+        ${g.tiebreaker&&pk&&pk.tiebreakerGuess!=null?` · Your tiebreaker: ${pk.tiebreakerGuess} (actual ${g.awayScore+g.homeScore})`:''}</div>${splitBar(g, pickSplit(g))}</div>`;
     }
     const dr = state.draft[g.gameId];
     const chosen = dr && dr.team ? dr.team : (pk ? pk.pickedTeam : null);
-    const opt = team => `<label class="opt"><input type="radio" name="pick_${g.gameId}" value="${team}" ${chosen===team?'checked':''}>
-        ${esc(teamName(team))} <b>${fmtLine(lineFor(g,team))}</b></label>`;
+    const sp = pickSplit(g);
+    const opt = team => { const n = team===g.away?sp.away:sp.home, pc = team===g.away?sp.awayPct:sp.homePct;
+      return `<label class="opt"><input type="radio" name="pick_${g.gameId}" value="${team}" ${chosen===team?'checked':''}>
+        ${esc(teamName(team))} <b>${fmtLine(lineFor(g,team))}</b>
+        <span class="split">${sp.total?`${pc}% <span class="note">(${n} of ${sp.total})</span>`:''}</span></label>`; };
     return `<div class="game">${head}
       <div class="opts">${opt(g.away)}${opt(g.home)}</div>
+      ${splitBar(g, sp)}
       ${g.tiebreaker?`<div class="row"><div><label for="tb_${g.gameId}">Tiebreaker: total points scored in this game (0–150)</label>
         <input id="tb_${g.gameId}" name="tb_${g.gameId}" type="number" min="0" max="150" step="1" style="width:130px" value="${dr&&dr.guess!=null?esc(dr.guess):(pk&&pk.tiebreakerGuess!=null?pk.tiebreakerGuess:'')}"></div></div>`:''}
       ${g.status==='Locked'?`<div class="note" style="margin-top:6px">⏱ Kicked off. Your pick is ${pk?'locked in':'missing and will count as a loss (BR-02)'}; any change will be rejected (BR-01).</div>`:''}
@@ -405,9 +420,16 @@ function vPicks(){
     ${cards || '<p class="note">No games have been posted for this week yet.</p>'}
     ${games.some(g=>g.status!=='Final')?'<button class="btn" type="submit">Submit picks</button>':''}
   </form>
-  ${foot('FR-05 submit or change picks, FR-06 reject late picks · BR-01, BR-02, BR-07, BR-10')}`;
+  ${foot('FR-05 submit or change picks, FR-06 reject late picks, FR-13 league pick split · BR-01, BR-02, BR-07, BR-08, BR-10')}`;
 }
 
+function splitBar(g, sp){
+  if(!sp.total) return `<div class="note" style="margin-top:6px">League pick split: no picks submitted yet.</div>`;
+  return `<div class="splitwrap"><div class="note">League pick split (${sp.total} pick${sp.total>1?'s':''} submitted):
+      <b>${g.away} ${sp.awayPct}%</b> · <b>${g.home} ${sp.homePct}%</b></div>
+    <div class="sbar" role="img" aria-label="${g.away} ${sp.awayPct} percent, ${g.home} ${sp.homePct} percent">
+      <span style="width:${sp.awayPct}%"></span></div></div>`;
+}
 function submitPicks(form){
   const p = me(); const w = Number(form.dataset.week);
   const clock = DB.League.demoClock;
@@ -676,7 +698,8 @@ const REQ = {
     ['FR-09','The system shall display weekly standings with the week’s winner and season standings with points and weekly wins.'],
     ['FR-10','The system shall filter pick history by player, week, team and result.'],
     ['FR-11','The system shall show the Commissioner a league pick sheet for any week, hiding picks on games that have not kicked off.'],
-    ['FR-12','The system shall restore the seeded demo data when “Reset demo data” is pressed.']
+    ['FR-12','The system shall restore the seeded demo data when “Reset demo data” is pressed.'],
+    ['FR-13','The system shall show, on each game in Make Picks, the percentage and number of submitted picks on each team, without showing who made them.']
   ],
   NFR:[
     ['NFR-01','Usability','A first-time player shall be able to submit picks for a full week (5 games and a tiebreaker) in under 2 minutes without instructions.'],
@@ -702,7 +725,7 @@ const TRACE = [
   ['BR-05','2.0 (one tiebreaker), 6.0','Task “Calculate & publish standings”','postGame(), weekStandings()'],
   ['BR-06','1.0, 2.0, 4.0 (Commissioner only)','Commissioner swimlane','vDesk(), vPicks() role check'],
   ['BR-07','3.1 Validate Pick Entry, 3.3 Save Picks','Task “Submit picks + tiebreaker”','submitPicks()'],
-  ['BR-08','6.0 Produce Standings & Reports','Task “Check standings & pick history”','canSee(), pickSheet()'],
+  ['BR-08','6.0 Produce Standings & Reports (incl. Pick Split)','Task “Check standings & pick history”','canSee(), pickSheet(), pickSplit()'],
   ['BR-09','4.0 Record Final Scores','Task “Enter final scores”','enterScore()'],
   ['BR-10','2.0 Manage Week Slate & Clock','Task “Post week slate”','postGame()'],
   ['BR-11','1.0 Register Players','(league setup, before the weekly process)','addPlayer()']
@@ -900,11 +923,12 @@ const DIAGRAMS = {
       {id:'C',t:'ent',cx:935,cy:220,w:160,h:236,label:'Commissioner'}
     ],
     edges:[
-      {f:'PL',t:'S',sh:[0,-64],label:'Weekly Picks'},
-      {f:'PL',t:'S',sh:[0,-32],label:'Report Request'},
-      {f:'S',t:'PL',sh:[0,0],label:'Pick Confirmation'},
-      {f:'S',t:'PL',sh:[0,32],label:'Standings Report'},
-      {f:'S',t:'PL',sh:[0,64],label:'Pick History'},
+      {f:'PL',t:'S',sh:[0,-72],label:'Weekly Picks'},
+      {f:'PL',t:'S',sh:[0,-43],label:'Report Request'},
+      {f:'S',t:'PL',sh:[0,-14],label:'Pick Confirmation'},
+      {f:'S',t:'PL',sh:[0,14],label:'Standings Report'},
+      {f:'S',t:'PL',sh:[0,43],label:'Pick History'},
+      {f:'S',t:'PL',sh:[0,72],label:'Pick Split'},
       {f:'C',t:'S',sh:[0,-98],label:'New Player Details'},
       {f:'C',t:'S',sh:[0,-70],label:'Game Slate Entry'},
       {f:'C',t:'S',sh:[0,-42],label:'Demo Clock Setting'},
@@ -956,9 +980,10 @@ const DIAGRAMS = {
       {f:'D3',t:'P5',off:-16,label:'Submitted Picks',lt:0.3},
       {f:'P5',t:'D3',off:16,label:'Graded Pick',lt:0.3},
       {f:'D1b',t:'P5',label:'Player List',lo:[0,-12]},
-      {f:'PL',t:'P6',off:-34,label:'Report Request',lt:0.3},
-      {f:'P6',t:'PL',off:0,label:'Standings Report',lt:0.5},
-      {f:'P6',t:'PL',off:34,label:'Pick History',lt:0.72},
+      {f:'PL',t:'P6',off:-45,label:'Report Request',lt:0.25},
+      {f:'P6',t:'PL',off:-15,label:'Standings Report',lt:0.4},
+      {f:'P6',t:'PL',off:15,label:'Pick History',lt:0.7},
+      {f:'P6',t:'PL',off:45,label:'Pick Split',lt:0.5},
       {f:'D1c',t:'P6',label:'Player List',lt:0.45},
       {f:'D2b',t:'P6',label:'Game Results',lt:0.5},
       {f:'D3',t:'P6',label:'Graded Picks',lt:0.35},
